@@ -1,18 +1,72 @@
-import { Users, Target, Trophy, Calendar } from "lucide-react";
+import { Users, Target, Trophy, Calendar, AlertCircle } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import PageHeader from "@/components/PageHeader";
 import StatCard from "@/components/StatCard";
 import EmptyState from "@/components/EmptyState";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const Dashboard = () => {
-  // These would come from DB queries
-  const participantCount = 0;
-  const predictionCount = 0;
-  const matchCount = 0;
+  const { profile } = useAuth();
+
+  const { data: participantCount = 0 } = useQuery({
+    queryKey: ["participants-count", profile.companyId],
+    queryFn: async () => {
+      if (!profile.companyId) return 0;
+      const { count } = await supabase
+        .from("participants")
+        .select("*", { count: "exact", head: true })
+        .eq("company_id", profile.companyId);
+      return count || 0;
+    },
+    enabled: !!profile.companyId,
+  });
+
+  const { data: predictionCount = 0 } = useQuery({
+    queryKey: ["predictions-count", profile.companyId],
+    queryFn: async () => {
+      if (!profile.companyId) return 0;
+      const { count } = await supabase
+        .from("predictions")
+        .select("*", { count: "exact", head: true })
+        .eq("company_id", profile.companyId);
+      return count || 0;
+    },
+    enabled: !!profile.companyId,
+  });
+
+  const { data: matchCount = 0 } = useQuery({
+    queryKey: ["matches-count"],
+    queryFn: async () => {
+      const { count } = await supabase
+        .from("matches")
+        .select("*", { count: "exact", head: true });
+      return count || 0;
+    },
+  });
+
+  if (!profile.companyId && profile.role !== "admin_global") {
+    return (
+      <div className="animate-fade-in">
+        <PageHeader title="Dashboard" />
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            Sua conta não está vinculada a nenhuma empresa. Entre em contato com o administrador para ser associado a uma empresa.
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
 
   return (
     <div className="animate-fade-in">
-      <PageHeader title="Dashboard" description="Visão geral do bolão da sua empresa" />
+      <PageHeader
+        title="Dashboard"
+        description={profile.companyName ? `Bolão de ${profile.companyName}` : "Visão geral do sistema"}
+      />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <StatCard icon={Users} label="Participantes" value={participantCount} />
