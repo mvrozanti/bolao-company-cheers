@@ -14,16 +14,510 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      audit_logs: {
+        Row: {
+          action: string
+          company_id: string | null
+          created_at: string
+          details: Json | null
+          id: string
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          company_id?: string | null
+          created_at?: string
+          details?: Json | null
+          id?: string
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          company_id?: string | null
+          created_at?: string
+          details?: Json | null
+          id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_logs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      companies: {
+        Row: {
+          created_at: string
+          id: string
+          logo_url: string | null
+          name: string
+          primary_color: string | null
+          secondary_color: string | null
+          slug: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          logo_url?: string | null
+          name: string
+          primary_color?: string | null
+          secondary_color?: string | null
+          slug: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          logo_url?: string | null
+          name?: string
+          primary_color?: string | null
+          secondary_color?: string | null
+          slug?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      company_branding: {
+        Row: {
+          banner_url: string | null
+          company_id: string
+          id: string
+          theme_mode: string | null
+          updated_at: string
+          welcome_message: string | null
+        }
+        Insert: {
+          banner_url?: string | null
+          company_id: string
+          id?: string
+          theme_mode?: string | null
+          updated_at?: string
+          welcome_message?: string | null
+        }
+        Update: {
+          banner_url?: string | null
+          company_id?: string
+          id?: string
+          theme_mode?: string | null
+          updated_at?: string
+          welcome_message?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_branding_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_users: {
+        Row: {
+          company_id: string
+          created_at: string
+          email: string
+          id: string
+          name: string
+          role: Database["public"]["Enums"]["app_role"]
+          status: string
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          email: string
+          id?: string
+          name: string
+          role?: Database["public"]["Enums"]["app_role"]
+          status?: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_users_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      matches: {
+        Row: {
+          admin_updated_at: string | null
+          away_score: number | null
+          away_team: string
+          city: string | null
+          created_at: string
+          home_score: number | null
+          home_team: string
+          id: string
+          match_datetime: string
+          round_id: string | null
+          stadium: string | null
+          status: string
+          tournament_id: string
+        }
+        Insert: {
+          admin_updated_at?: string | null
+          away_score?: number | null
+          away_team: string
+          city?: string | null
+          created_at?: string
+          home_score?: number | null
+          home_team: string
+          id?: string
+          match_datetime: string
+          round_id?: string | null
+          stadium?: string | null
+          status?: string
+          tournament_id: string
+        }
+        Update: {
+          admin_updated_at?: string | null
+          away_score?: number | null
+          away_team?: string
+          city?: string | null
+          created_at?: string
+          home_score?: number | null
+          home_team?: string
+          id?: string
+          match_datetime?: string
+          round_id?: string | null
+          stadium?: string | null
+          status?: string
+          tournament_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "matches_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "rounds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matches_tournament_id_fkey"
+            columns: ["tournament_id"]
+            isOneToOne: false
+            referencedRelation: "tournaments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      participants: {
+        Row: {
+          active: boolean
+          company_id: string
+          created_at: string
+          department: string | null
+          email: string
+          id: string
+          name: string
+          user_id: string | null
+        }
+        Insert: {
+          active?: boolean
+          company_id: string
+          created_at?: string
+          department?: string | null
+          email: string
+          id?: string
+          name: string
+          user_id?: string | null
+        }
+        Update: {
+          active?: boolean
+          company_id?: string
+          created_at?: string
+          department?: string | null
+          email?: string
+          id?: string
+          name?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "participants_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      predictions: {
+        Row: {
+          company_id: string
+          id: string
+          locked_at: string | null
+          match_id: string
+          participant_id: string
+          predicted_away_score: number
+          predicted_home_score: number
+          predicted_total_goals: number | null
+          predicted_winner: string | null
+          submitted_at: string
+        }
+        Insert: {
+          company_id: string
+          id?: string
+          locked_at?: string | null
+          match_id: string
+          participant_id: string
+          predicted_away_score: number
+          predicted_home_score: number
+          predicted_total_goals?: number | null
+          predicted_winner?: string | null
+          submitted_at?: string
+        }
+        Update: {
+          company_id?: string
+          id?: string
+          locked_at?: string | null
+          match_id?: string
+          participant_id?: string
+          predicted_away_score?: number
+          predicted_home_score?: number
+          predicted_total_goals?: number | null
+          predicted_winner?: string | null
+          submitted_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "predictions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "predictions_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "predictions_participant_id_fkey"
+            columns: ["participant_id"]
+            isOneToOne: false
+            referencedRelation: "participants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rankings_cache: {
+        Row: {
+          company_id: string
+          exact_scores: number
+          id: string
+          participant_id: string
+          position: number
+          round_id: string | null
+          total_points: number
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          exact_scores?: number
+          id?: string
+          participant_id: string
+          position?: number
+          round_id?: string | null
+          total_points?: number
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          exact_scores?: number
+          id?: string
+          participant_id?: string
+          position?: number
+          round_id?: string | null
+          total_points?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rankings_cache_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rankings_cache_participant_id_fkey"
+            columns: ["participant_id"]
+            isOneToOne: false
+            referencedRelation: "participants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rankings_cache_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rounds: {
+        Row: {
+          ends_at: string | null
+          id: string
+          name: string
+          order_index: number
+          phase: string
+          starts_at: string | null
+          tournament_id: string
+        }
+        Insert: {
+          ends_at?: string | null
+          id?: string
+          name: string
+          order_index?: number
+          phase: string
+          starts_at?: string | null
+          tournament_id: string
+        }
+        Update: {
+          ends_at?: string | null
+          id?: string
+          name?: string
+          order_index?: number
+          phase?: string
+          starts_at?: string | null
+          tournament_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rounds_tournament_id_fkey"
+            columns: ["tournament_id"]
+            isOneToOne: false
+            referencedRelation: "tournaments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scoring_rules: {
+        Row: {
+          company_id: string
+          draw_points: number
+          exact_score_points: number
+          id: string
+          tiebreaker_rule: string | null
+          total_goals_points: number
+          updated_at: string
+          winner_points: number
+        }
+        Insert: {
+          company_id: string
+          draw_points?: number
+          exact_score_points?: number
+          id?: string
+          tiebreaker_rule?: string | null
+          total_goals_points?: number
+          updated_at?: string
+          winner_points?: number
+        }
+        Update: {
+          company_id?: string
+          draw_points?: number
+          exact_score_points?: number
+          id?: string
+          tiebreaker_rule?: string | null
+          total_goals_points?: number
+          updated_at?: string
+          winner_points?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scoring_rules_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tournaments: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          status: string
+          year: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          status?: string
+          year: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          status?: string
+          year?: number
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_user_company_id: { Args: { _user_id: string }; Returns: string }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin_global" | "admin_company" | "member"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +644,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin_global", "admin_company", "member"],
+    },
   },
 } as const
