@@ -3,9 +3,13 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider } from "@/contexts/AuthContext";
+import ProtectedRoute from "@/components/ProtectedRoute";
 
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import AppLayout from "./components/AppLayout";
 import Dashboard from "./pages/Dashboard";
 import Participants from "./pages/Participants";
@@ -26,25 +30,30 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/login" element={<Login />} />
+        <AuthProvider>
+          <Routes>
+            <Route path="/" element={<Landing />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
 
-          {/* Authenticated area */}
-          <Route element={<AppLayout />}>
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/participants" element={<Participants />} />
-            <Route path="/predictions" element={<Predictions />} />
-            <Route path="/ranking" element={<Ranking />} />
-            <Route path="/matches" element={<Matches />} />
-            <Route path="/scoring" element={<Scoring />} />
-            <Route path="/branding" element={<Branding />} />
-            <Route path="/settings" element={<CompanySettings />} />
-            <Route path="/admin" element={<Admin />} />
-          </Route>
+            <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/participants" element={<Participants />} />
+              <Route path="/predictions" element={<Predictions />} />
+              <Route path="/ranking" element={<Ranking />} />
+              <Route path="/matches" element={<Matches />} />
+              <Route path="/scoring" element={<Scoring />} />
+              <Route path="/branding" element={<Branding />} />
+              <Route path="/settings" element={<CompanySettings />} />
+              <Route path="/admin" element={
+                <ProtectedRoute requiredRole="admin_global"><Admin /></ProtectedRoute>
+              } />
+            </Route>
 
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

@@ -1,21 +1,26 @@
 import { Link, useLocation } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   LayoutDashboard, Users, Trophy, Calendar, Target, Settings, Palette, Shield, LogOut, Award
 } from "lucide-react";
 
-const menuItems = [
-  { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard" },
-  { label: "Participantes", icon: Users, path: "/participants" },
-  { label: "Palpites", icon: Target, path: "/predictions" },
-  { label: "Ranking", icon: Trophy, path: "/ranking" },
-  { label: "Tabela da Copa", icon: Calendar, path: "/matches" },
-  { label: "Pontuação", icon: Award, path: "/scoring" },
-  { label: "Personalização", icon: Palette, path: "/branding" },
-  { label: "Configurações", icon: Settings, path: "/settings" },
-];
-
 const AppSidebar = () => {
   const location = useLocation();
+  const { profile, signOut } = useAuth();
+
+  const isAdminGlobal = profile.role === "admin_global";
+  const isAdminCompany = profile.role === "admin_company" || isAdminGlobal;
+
+  const menuItems = [
+    { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard", show: true },
+    { label: "Participantes", icon: Users, path: "/participants", show: isAdminCompany },
+    { label: "Palpites", icon: Target, path: "/predictions", show: true },
+    { label: "Ranking", icon: Trophy, path: "/ranking", show: true },
+    { label: "Tabela da Copa", icon: Calendar, path: "/matches", show: true },
+    { label: "Pontuação", icon: Award, path: "/scoring", show: isAdminCompany },
+    { label: "Personalização", icon: Palette, path: "/branding", show: isAdminCompany },
+    { label: "Configurações", icon: Settings, path: "/settings", show: isAdminCompany },
+  ];
 
   return (
     <aside className="hidden lg:flex flex-col w-64 min-h-screen gradient-hero text-sidebar-foreground">
@@ -25,14 +30,18 @@ const AppSidebar = () => {
             <Trophy className="h-6 w-6 text-sidebar-primary-foreground" />
           </div>
           <div>
-            <h2 className="font-heading font-bold text-lg leading-tight">Bolão Copa</h2>
-            <p className="text-xs opacity-70">Corporativo</p>
+            <h2 className="font-heading font-bold text-lg leading-tight">
+              {profile.companyName || "Bolão Copa"}
+            </h2>
+            <p className="text-xs opacity-70">
+              {profile.role === "admin_global" ? "Admin Global" : "Corporativo"}
+            </p>
           </div>
         </Link>
       </div>
 
       <nav className="flex-1 p-4 space-y-1">
-        {menuItems.map((item) => {
+        {menuItems.filter(i => i.show).map((item) => {
           const active = location.pathname === item.path;
           return (
             <Link
@@ -52,20 +61,29 @@ const AppSidebar = () => {
       </nav>
 
       <div className="p-4 border-t border-sidebar-border">
-        <Link
-          to="/admin"
-          className="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-sidebar-foreground/80 hover:bg-sidebar-accent/50 transition-colors"
-        >
-          <Shield className="h-4 w-4" />
-          Admin Global
-        </Link>
-        <Link
-          to="/"
-          className="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-sidebar-foreground/80 hover:bg-sidebar-accent/50 transition-colors"
+        {isAdminGlobal && (
+          <Link
+            to="/admin"
+            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+              location.pathname === "/admin"
+                ? "bg-sidebar-accent text-sidebar-primary"
+                : "text-sidebar-foreground/80 hover:bg-sidebar-accent/50"
+            }`}
+          >
+            <Shield className="h-4 w-4" />
+            Admin Global
+          </Link>
+        )}
+        <button
+          onClick={signOut}
+          className="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-sidebar-foreground/80 hover:bg-sidebar-accent/50 transition-colors w-full"
         >
           <LogOut className="h-4 w-4" />
           Sair
-        </Link>
+        </button>
+        {profile.name && (
+          <p className="px-4 py-2 text-xs opacity-60 truncate">{profile.name}</p>
+        )}
       </div>
     </aside>
   );
