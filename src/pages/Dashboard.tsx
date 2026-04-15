@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const Dashboard = () => {
   const { profile } = useAuth();
+  const branding = useBranding();
 
   const { data: participantCount = 0 } = useQuery({
     queryKey: ["participants-count", profile.companyId],
