@@ -925,13 +925,7 @@ const AdminMatchesManager = () => {
                 </div>
 
                 <p className="text-center text-[10px] mt-3" style={{ color: "#64748b" }}>
-                  {new Date(scoreMatch.match_datetime).toLocaleDateString("pt-BR", {
-                    day: "2-digit",
-                    month: "long",
-                    year: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
+                  {formatMatchDate(scoreMatch.match_datetime, { day: "2-digit", month: "long", year: "numeric" })} · {formatMatchTime(scoreMatch.match_datetime)}
                 </p>
               </div>
 

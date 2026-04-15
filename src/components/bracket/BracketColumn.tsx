@@ -1,4 +1,5 @@
 import MatchBracketCard from "./MatchBracketCard";
+import { formatMatchTime } from "@/lib/timezone";
 
 interface BracketMatch {
   id: string;
@@ -66,10 +67,7 @@ const BracketColumn = ({ title, matches, phaseIndex, totalPhases }: BracketColum
               isLive={isLive}
               matchTime={
                 !isFinished && !isLive
-                  ? new Date(match.matchDatetime).toLocaleTimeString("pt-BR", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })
+                  ? formatMatchTime(match.matchDatetime)
                   : undefined
               }
               compact={totalPhases > 3}

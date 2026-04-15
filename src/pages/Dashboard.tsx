@@ -183,7 +183,7 @@ const Dashboard = () => {
                     <div className="flex items-center justify-between mt-2 text-xs text-muted-foreground">
                       <div className="flex items-center gap-1">
                         <Calendar className="h-3 w-3" />
-                        <span>{format(new Date(match.match_datetime), "dd/MM · HH:mm", { locale: ptBR })}</span>
+                        <span>{formatMatchDate(match.match_datetime, { day: "2-digit", month: "2-digit" })} · {formatMatchTime(match.match_datetime)}</span>
                       </div>
                       {match.rounds?.name && (
                         <Badge variant="outline" className="text-xs">{match.rounds.name}</Badge>
