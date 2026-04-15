@@ -284,6 +284,7 @@ const Branding = () => {
               {/* Banner upload */}
               <div className="space-y-2">
                 <Label>Banner / Capa</Label>
+                <p className="text-xs text-muted-foreground">Dimensões recomendadas: 1920x400px (proporção 4.8:1)</p>
                 <input ref={bannerRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleFileChange(e, "banner")} />
                 {bannerPreview ? (
                   <div className="relative">
