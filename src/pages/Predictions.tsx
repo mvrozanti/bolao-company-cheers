@@ -229,11 +229,14 @@ const Predictions = () => {
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3 mb-6">
-        <Select value={phaseFilter} onValueChange={setPhaseFilter}>
-          <SelectTrigger className="w-full sm:w-48"><SelectValue placeholder="Fase" /></SelectTrigger>
+        <Select value={roundFilter} onValueChange={setRoundFilter}>
+          <SelectTrigger className="w-full sm:w-56"><SelectValue placeholder="Rodada" /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Todas as fases</SelectItem>
-            {allPhases.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+            <SelectItem value="current">Rodada atual</SelectItem>
+            <SelectItem value="all">Todas as partidas</SelectItem>
+            {rounds.map((r) => (
+              <SelectItem key={r.id} value={r.id}>{r.phase} — {r.name}</SelectItem>
+            ))}
           </SelectContent>
         </Select>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
