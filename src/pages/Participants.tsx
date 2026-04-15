@@ -406,7 +406,7 @@ const Participants = () => {
             <div className="flex items-center justify-center py-16">
               <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
             </div>
-          ) : filtered.length === 0 && participants.length === 0 ? (
+          ) : participants.length === 0 && counts.total === 0 ? (
             <EmptyState
               icon={Users}
               title="Nenhum participante cadastrado"
@@ -423,7 +423,7 @@ const Participants = () => {
                 </div>
               }
             />
-          ) : filtered.length === 0 ? (
+          ) : participants.length === 0 ? (
             <EmptyState icon={Search} title="Nenhum resultado encontrado" description="Tente ajustar o filtro ou o termo de busca." />
           ) : (
             <div className="overflow-x-auto">
@@ -439,7 +439,7 @@ const Participants = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filtered.map((p) => (
+                  {participants.map((p) => (
                     <TableRow key={p.id} className={!p.active ? "opacity-60" : ""}>
                       <TableCell className="font-medium">{p.name}</TableCell>
                       <TableCell className="text-sm">{p.email}</TableCell>
