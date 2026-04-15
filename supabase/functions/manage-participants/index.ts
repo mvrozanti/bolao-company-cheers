@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
       if (existingUser) {
         userId = existingUser.id;
         // Update password
-        await admin.auth.admin.updateUser(userId, { password: finalPassword });
+        await admin.auth.admin.updateUserById(userId, { password: finalPassword });
       } else {
         const { data: newUser, error: userError } = await admin.auth.admin.createUser({
           email: emailLower,
@@ -168,7 +168,7 @@ Deno.serve(async (req) => {
 
           if (existingUser) {
             userId = existingUser.id;
-            await admin.auth.admin.updateUser(userId, { password });
+            await admin.auth.admin.updateUserById(userId, { password });
           } else {
             const { data: newUser, error: userError } = await admin.auth.admin.createUser({
               email, password, email_confirm: true,
@@ -228,7 +228,7 @@ Deno.serve(async (req) => {
       const newPassword = generatePassword();
 
       if (participant.user_id) {
-        await admin.auth.admin.updateUser(participant.user_id, { password: newPassword });
+        await admin.auth.admin.updateUserById(participant.user_id, { password: newPassword });
       }
 
       await admin.from("participants").update({ initial_password: newPassword }).eq("id", participantId);
