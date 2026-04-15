@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBranding } from "@/contexts/BrandingContext";
-import { Menu, X, Trophy, LayoutDashboard, Users, Target, Calendar, Award, Palette, Shield, LogOut, Settings } from "lucide-react";
+import { Menu, X, Trophy, LayoutDashboard, Users, Target, Calendar, Award, Palette, Shield, LogOut, Settings, BookOpen } from "lucide-react";
 
 const MobileNav = () => {
   const [open, setOpen] = useState(false);
@@ -19,6 +19,7 @@ const MobileNav = () => {
     { label: "Palpites", icon: Target, path: "/predictions", show: true },
     { label: "Ranking", icon: Trophy, path: "/ranking", show: true },
     { label: "Tabela da Copa", icon: Calendar, path: "/matches", show: true },
+    { label: "Regras", icon: BookOpen, path: "/rules", show: true },
     { label: "Pontuação", icon: Award, path: "/scoring", show: isAdminCompany },
     { label: "Personalização", icon: Palette, path: "/branding", show: isAdminCompany },
     { label: "Configurações", icon: Settings, path: "/settings", show: isAdminCompany },

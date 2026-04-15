@@ -1,4 +1,4 @@
-import { Target, Clock, Lock, Check, Filter, AlertTriangle } from "lucide-react";
+import { Target, Clock, Lock, Check, Filter, AlertTriangle, Star } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -12,18 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 
-const statusLabels: Record<string, string> = {
-  scheduled: "Agendado",
-  in_progress: "Em andamento",
-  finished: "Finalizado",
-  cancelled: "Cancelado",
-};
-
-type PredictionDraft = {
-  home: string;
-  away: string;
-  saving?: boolean;
-};
+type PredictionDraft = { home: string; away: string };
 
 const Predictions = () => {
   const { profile, user } = useAuth();
@@ -32,7 +21,6 @@ const Predictions = () => {
   const [phaseFilter, setPhaseFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("open");
 
-  // Get participant for current user
   const { data: participant } = useQuery({
     queryKey: ["my-participant", profile.companyId, user?.id],
     queryFn: async () => {
@@ -50,23 +38,6 @@ const Predictions = () => {
     enabled: !!profile.companyId && !!user?.id,
   });
 
-  // Get scoring rules to check if total_goals is used
-  const { data: scoringRules } = useQuery({
-    queryKey: ["scoring-rules", profile.companyId],
-    queryFn: async () => {
-      if (!profile.companyId) return null;
-      const { data, error } = await supabase
-        .from("scoring_rules")
-        .select("*")
-        .eq("company_id", profile.companyId)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!profile.companyId,
-  });
-
-  // Get matches
   const { data: matches = [], isLoading: loadingMatches } = useQuery({
     queryKey: ["matches-for-predictions"],
     queryFn: async () => {
@@ -79,7 +50,6 @@ const Predictions = () => {
     },
   });
 
-  // Get existing predictions
   const { data: existingPredictions = [] } = useQuery({
     queryKey: ["my-predictions", participant?.id],
     queryFn: async () => {
@@ -102,7 +72,6 @@ const Predictions = () => {
   const savePrediction = useMutation({
     mutationFn: async ({ matchId, home, away }: { matchId: string; home: number; away: number }) => {
       if (!participant?.id || !profile.companyId) throw new Error("Sem participante vinculado");
-
       const existing = predictionsMap[matchId];
       const totalGoals = home + away;
       const winner = home > away ? "home" : away > home ? "away" : "draw";
@@ -171,8 +140,10 @@ const Predictions = () => {
 
   const now = new Date();
 
-  const getMatchDeadlineStatus = (matchDatetime: string) => {
-    const dt = new Date(matchDatetime);
+  const getMatchLockStatus = (match: any) => {
+    if (match.status === "finished") return "finished";
+    if (match.status === "cancelled") return "cancelled";
+    const dt = new Date(match.match_datetime);
     const diffMs = dt.getTime() - now.getTime();
     const diffHours = diffMs / (1000 * 60 * 60);
     if (diffMs <= 0) return "locked";
@@ -180,36 +151,28 @@ const Predictions = () => {
     return "open";
   };
 
-  // Extract phases
   const allPhases = [...new Set(matches.map((m) => (m.rounds as any)?.phase).filter(Boolean))];
 
   const filtered = matches.filter((m) => {
     const phase = (m.rounds as any)?.phase || "";
-    const deadlineStatus = getMatchDeadlineStatus(m.match_datetime);
+    const lockStatus = getMatchLockStatus(m);
+    const isLocked = lockStatus === "locked" || lockStatus === "finished" || lockStatus === "cancelled";
     const matchesPhase = phaseFilter === "all" || phase === phaseFilter;
     const matchesStatus =
       statusFilter === "all" ||
-      (statusFilter === "open" && deadlineStatus !== "locked") ||
-      (statusFilter === "locked" && deadlineStatus === "locked") ||
+      (statusFilter === "open" && !isLocked) ||
+      (statusFilter === "locked" && isLocked) ||
       (statusFilter === "predicted" && !!predictionsMap[m.id]);
     return matchesPhase && matchesStatus;
   });
-
-  const usesTotalGoals = scoringRules && scoringRules.total_goals_points > 0;
 
   if (!profile.companyId) {
     return (
       <div className="animate-fade-in">
         <PageHeader title="Palpites" description="Envie seus palpites para as partidas disponíveis" />
-        <Card className="shadow-card">
-          <CardContent className="p-8">
-            <EmptyState
-              icon={AlertTriangle}
-              title="Sem empresa vinculada"
-              description="Você precisa estar vinculado a uma empresa para enviar palpites. Contate o administrador."
-            />
-          </CardContent>
-        </Card>
+        <Card className="shadow-card"><CardContent className="p-8">
+          <EmptyState icon={AlertTriangle} title="Sem empresa vinculada" description="Você precisa estar vinculado a uma empresa para enviar palpites." />
+        </CardContent></Card>
       </div>
     );
   }
@@ -218,15 +181,9 @@ const Predictions = () => {
     return (
       <div className="animate-fade-in">
         <PageHeader title="Palpites" description="Envie seus palpites para as partidas disponíveis" />
-        <Card className="shadow-card">
-          <CardContent className="p-8">
-            <EmptyState
-              icon={AlertTriangle}
-              title="Participante não encontrado"
-              description="Você precisa ser cadastrado como participante ativo pelo administrador da empresa para enviar palpites."
-            />
-          </CardContent>
-        </Card>
+        <Card className="shadow-card"><CardContent className="p-8">
+          <EmptyState icon={AlertTriangle} title="Participante não encontrado" description="Você precisa ser cadastrado como participante ativo pelo administrador." />
+        </CardContent></Card>
       </div>
     );
   }
@@ -238,20 +195,14 @@ const Predictions = () => {
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3 mb-6">
         <Select value={phaseFilter} onValueChange={setPhaseFilter}>
-          <SelectTrigger className="w-full sm:w-48">
-            <SelectValue placeholder="Fase" />
-          </SelectTrigger>
+          <SelectTrigger className="w-full sm:w-48"><SelectValue placeholder="Fase" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todas as fases</SelectItem>
-            {allPhases.map((p) => (
-              <SelectItem key={p} value={p}>{p}</SelectItem>
-            ))}
+            {allPhases.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-full sm:w-48">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
+          <SelectTrigger className="w-full sm:w-48"><SelectValue placeholder="Status" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos</SelectItem>
             <SelectItem value="open">Abertos</SelectItem>
@@ -271,7 +222,7 @@ const Predictions = () => {
             {existingPredictions.length} palpite{existingPredictions.length !== 1 ? "s" : ""} enviado{existingPredictions.length !== 1 ? "s" : ""}
           </Badge>
           <Badge variant="outline" className="text-sm py-1 px-3">
-            {matches.filter((m) => getMatchDeadlineStatus(m.match_datetime) !== "locked").length} aberta{matches.filter((m) => getMatchDeadlineStatus(m.match_datetime) !== "locked").length !== 1 ? "s" : ""}
+            {matches.filter((m) => getMatchLockStatus(m) === "open" || getMatchLockStatus(m) === "closing").length} aberta{matches.filter((m) => getMatchLockStatus(m) === "open" || getMatchLockStatus(m) === "closing").length !== 1 ? "s" : ""}
           </Badge>
         </div>
       )}
@@ -282,40 +233,30 @@ const Predictions = () => {
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
         </div>
       ) : matches.length === 0 ? (
-        <Card className="shadow-card">
-          <CardContent className="p-8">
-            <EmptyState
-              icon={Target}
-              title="Nenhuma partida disponível para palpites"
-              description="Quando as partidas forem cadastradas pelo administrador, elas aparecerão aqui para você enviar seus palpites."
-            />
-          </CardContent>
-        </Card>
+        <Card className="shadow-card"><CardContent className="p-8">
+          <EmptyState icon={Target} title="Nenhuma partida disponível" description="Quando as partidas forem cadastradas, elas aparecerão aqui." />
+        </CardContent></Card>
       ) : filtered.length === 0 ? (
-        <Card className="shadow-card">
-          <CardContent className="p-8">
-            <EmptyState
-              icon={Filter}
-              title="Nenhuma partida encontrada"
-              description="Tente ajustar os filtros."
-            />
-          </CardContent>
-        </Card>
+        <Card className="shadow-card"><CardContent className="p-8">
+          <EmptyState icon={Filter} title="Nenhuma partida encontrada" description="Tente ajustar os filtros." />
+        </CardContent></Card>
       ) : (
         <div className="grid gap-4">
           {filtered.map((m) => {
-            const deadlineStatus = getMatchDeadlineStatus(m.match_datetime);
-            const locked = deadlineStatus === "locked";
-            const closing = deadlineStatus === "closing";
+            const lockStatus = getMatchLockStatus(m);
+            const isLocked = lockStatus !== "open" && lockStatus !== "closing";
+            const closing = lockStatus === "closing";
+            const isFinished = lockStatus === "finished";
             const draft = getDraft(m.id);
             const existing = predictionsMap[m.id];
             const round = m.rounds as any;
+            const pointsEarned = existing?.points_earned;
 
             return (
               <Card
                 key={m.id}
                 className={`shadow-card transition-shadow hover:shadow-elevated ${
-                  locked ? "opacity-75" : closing ? "ring-2 ring-amber-400" : ""
+                  isLocked ? "opacity-75" : closing ? "ring-2 ring-amber-400" : ""
                 }`}
               >
                 <CardContent className="p-5">
@@ -326,26 +267,26 @@ const Predictions = () => {
                       {round?.name && <span className="text-xs text-muted-foreground">{round.name}</span>}
                     </div>
                     <div className="flex items-center gap-2">
-                      {locked ? (
+                      {isFinished ? (
                         <Badge variant="destructive" className="text-xs">
-                          <Lock className="h-3 w-3 mr-1" />
-                          Encerrado
+                          <Lock className="h-3 w-3 mr-1" />Finalizado
+                        </Badge>
+                      ) : isLocked ? (
+                        <Badge variant="destructive" className="text-xs">
+                          <Lock className="h-3 w-3 mr-1" />Encerrado
                         </Badge>
                       ) : closing ? (
                         <Badge className="bg-amber-500 text-white border-0 text-xs">
-                          <Clock className="h-3 w-3 mr-1" />
-                          Encerrando em breve
+                          <Clock className="h-3 w-3 mr-1" />Encerrando em breve
                         </Badge>
                       ) : (
                         <Badge className="bg-sport-green text-primary-foreground border-0 text-xs">
-                          <Target className="h-3 w-3 mr-1" />
-                          Aberto
+                          <Target className="h-3 w-3 mr-1" />Aberto
                         </Badge>
                       )}
                       {existing && (
                         <Badge variant="outline" className="text-xs">
-                          <Check className="h-3 w-3 mr-1" />
-                          Palpite enviado
+                          <Check className="h-3 w-3 mr-1" />Palpite enviado
                         </Badge>
                       )}
                     </div>
@@ -356,59 +297,72 @@ const Predictions = () => {
                     <div className="flex-1 text-right">
                       <p className="font-heading font-bold text-base md:text-lg">{m.home_team}</p>
                     </div>
-
                     <div className="flex items-center gap-2 flex-shrink-0">
                       <Input
-                        type="number"
-                        min="0"
-                        max="99"
+                        type="number" min="0" max="99"
                         className="w-14 h-12 text-center text-xl font-bold"
                         value={draft.home}
                         onChange={(e) => setDraft(m.id, "home", e.target.value)}
-                        disabled={locked}
+                        disabled={isLocked}
                         placeholder="-"
                       />
                       <span className="text-lg text-muted-foreground font-bold">×</span>
                       <Input
-                        type="number"
-                        min="0"
-                        max="99"
+                        type="number" min="0" max="99"
                         className="w-14 h-12 text-center text-xl font-bold"
                         value={draft.away}
                         onChange={(e) => setDraft(m.id, "away", e.target.value)}
-                        disabled={locked}
+                        disabled={isLocked}
                         placeholder="-"
                       />
                     </div>
-
                     <div className="flex-1 text-left">
                       <p className="font-heading font-bold text-base md:text-lg">{m.away_team}</p>
                     </div>
                   </div>
+
+                  {/* Official result for finished matches */}
+                  {isFinished && m.home_score !== null && m.away_score !== null && (
+                    <div className="mt-2 text-center">
+                      <span className="text-xs text-muted-foreground">Resultado oficial: </span>
+                      <span className="font-heading font-bold text-sport-green">
+                        {m.home_score} × {m.away_score}
+                      </span>
+                    </div>
+                  )}
 
                   {/* Meta + Save */}
                   <div className="flex items-center justify-between mt-3">
                     <div className="text-xs text-muted-foreground">
                       <Clock className="inline h-3 w-3 mr-1" />
                       {new Date(m.match_datetime).toLocaleDateString("pt-BR", {
-                        day: "2-digit", month: "2-digit", year: "numeric",
-                        hour: "2-digit", minute: "2-digit",
+                        day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
                       })}
                       {m.stadium && ` • ${m.stadium}`}
                     </div>
-                    {!locked && (
-                      <Button
-                        size="sm"
-                        onClick={() => handleSave(m.id)}
-                        disabled={savePrediction.isPending}
-                      >
+                    {!isLocked && (
+                      <Button size="sm" onClick={() => handleSave(m.id)} disabled={savePrediction.isPending}>
                         {existing ? "Atualizar" : "Salvar"} palpite
                       </Button>
                     )}
                   </div>
 
-                  {/* Show existing prediction info when locked */}
-                  {locked && existing && (
+                  {/* Points earned for finished matches */}
+                  {isFinished && existing && pointsEarned !== null && pointsEarned !== undefined && (
+                    <div className="mt-2 flex items-center gap-2 text-sm bg-muted/50 rounded p-2">
+                      <Star className="h-4 w-4 text-sport-gold" />
+                      <span>
+                        Seu palpite: {existing.predicted_home_score} × {existing.predicted_away_score}
+                        {" — "}
+                        <strong className={pointsEarned > 0 ? "text-sport-green" : "text-muted-foreground"}>
+                          {pointsEarned} ponto{pointsEarned !== 1 ? "s" : ""}
+                        </strong>
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Locked but not finished - show prediction */}
+                  {isLocked && !isFinished && existing && (
                     <div className="mt-2 text-xs text-muted-foreground bg-muted/50 rounded p-2">
                       Seu palpite: {existing.predicted_home_score} × {existing.predicted_away_score}
                       {" • "}Enviado em {new Date(existing.submitted_at).toLocaleDateString("pt-BR", {
@@ -417,9 +371,15 @@ const Predictions = () => {
                     </div>
                   )}
 
-                  {locked && !existing && (
+                  {/* Lock reason messages */}
+                  {isFinished && !existing && (
                     <div className="mt-2 text-xs text-muted-foreground bg-destructive/10 rounded p-2">
                       Você não enviou palpite para esta partida.
+                    </div>
+                  )}
+                  {isLocked && !isFinished && !existing && (
+                    <div className="mt-2 text-xs text-muted-foreground bg-destructive/10 rounded p-2">
+                      Palpite encerrado por proximidade do jogo.
                     </div>
                   )}
                 </CardContent>
