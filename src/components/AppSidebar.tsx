@@ -2,7 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBranding } from "@/contexts/BrandingContext";
 import {
-  LayoutDashboard, Users, Trophy, Calendar, Target, Settings, Palette, Shield, LogOut, Award, BookOpen, UserCog
+  LayoutDashboard, Users, Trophy, Calendar, Target, Settings, Palette, Shield, LogOut, Award, BookOpen, UserCog, MessageSquare
 } from "lucide-react";
 
 const AppSidebar = () => {
@@ -17,6 +17,7 @@ const AppSidebar = () => {
     { label: "Dashboard", icon: LayoutDashboard, path: "/dashboard", show: true },
     { label: "Participantes", icon: Users, path: "/participants", show: isAdminCompany },
     { label: "Palpites", icon: Target, path: "/predictions", show: true },
+    { label: "Feed", icon: MessageSquare, path: "/feed", show: true },
     { label: "Ranking", icon: Trophy, path: "/ranking", show: true },
     { label: "Tabela da Copa", icon: Calendar, path: "/matches", show: true },
     { label: "Regras e Pontuação", icon: BookOpen, path: "/rules", show: true },

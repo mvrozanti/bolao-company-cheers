@@ -14,6 +14,7 @@ import AppLayout from "./components/AppLayout";
 import Dashboard from "./pages/Dashboard";
 import Participants from "./pages/Participants";
 import Predictions from "./pages/Predictions";
+import Feed from "./pages/Feed";
 import Ranking from "./pages/Ranking";
 import Matches from "./pages/Matches";
 import Scoring from "./pages/Scoring";
@@ -48,6 +49,7 @@ const App = () => (
             <Route element={<AuthenticatedLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/predictions" element={<Predictions />} />
+              <Route path="/feed" element={<Feed />} />
               <Route path="/ranking" element={<Ranking />} />
               <Route path="/matches" element={<Matches />} />
               <Route path="/rules" element={<Rules />} />
