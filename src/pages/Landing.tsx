@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 const features = [
-  { icon: Users, title: "Multi-empresa", desc: "Cada empresa tem seu próprio bolão isolado e personalizado." },
+  { icon: Users, title: "Multi-empresa", desc: "Cada empresa tem seu próprio espaço isolado e personalizado." },
   { icon: Target, title: "Palpites inteligentes", desc: "Placar exato, vencedor e total de gols com travamento automático." },
   { icon: BarChart3, title: "Ranking em tempo real", desc: "Rankings por rodada e geral com critérios de desempate." },
   { icon: Shield, title: "Segurança total", desc: "Dados isolados por empresa com controle de acesso robusto." },
@@ -29,7 +29,7 @@ const Landing = () => (
           <div className="gradient-gold rounded-xl p-2">
             <Trophy className="h-6 w-6 text-secondary-foreground" />
           </div>
-          <span className="font-heading font-bold text-xl">Bolão Copa</span>
+          <span className="font-heading font-bold text-xl">Palpitador</span>
         </div>
         <div className="flex items-center gap-3">
           <Link to="/login">
@@ -58,13 +58,13 @@ const Landing = () => (
           className="max-w-3xl mx-auto text-center"
         >
           <div className="inline-flex items-center gap-2 gradient-gold text-secondary-foreground px-4 py-1.5 rounded-full text-sm font-semibold mb-6">
-            <Trophy className="h-4 w-4" /> Plataforma de Bolão Corporativo
+            <Trophy className="h-4 w-4" /> Palpitador — Bolão Corporativo
           </div>
           <h1 className="text-4xl md:text-6xl font-heading font-extrabold leading-tight mb-6">
             Seu bolão da Copa do Mundo, do jeito da sua empresa
           </h1>
           <p className="text-lg md:text-xl opacity-90 mb-8 max-w-2xl mx-auto">
-            Crie bolões personalizados para sua empresa. Engaje colaboradores, acompanhe palpites e rankings em uma plataforma moderna e segura.
+            Crie bolões personalizados para sua empresa com o Palpitador. Engaje colaboradores, acompanhe palpites e rankings em uma plataforma moderna e segura.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link to="/login">
@@ -85,7 +85,7 @@ const Landing = () => (
       <div className="text-center mb-14">
         <h2 className="text-3xl md:text-4xl font-heading font-bold mb-4">Tudo que seu bolão precisa</h2>
         <p className="text-muted-foreground max-w-xl mx-auto">
-          Uma plataforma completa para gerenciar bolões corporativos com segurança e personalização.
+          O Palpitador é a plataforma completa para gerenciar bolões corporativos com segurança e personalização.
         </p>
       </div>
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -144,7 +144,7 @@ const Landing = () => (
     {/* Footer */}
     <footer className="border-t border-border py-8">
       <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
-        © {new Date().getFullYear()} Bolão Copa Corporativo. Todos os direitos reservados.
+        © {new Date().getFullYear()} Palpitador. Todos os direitos reservados.
       </div>
     </footer>
   </div>

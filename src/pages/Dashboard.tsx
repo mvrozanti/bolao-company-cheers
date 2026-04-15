@@ -114,7 +114,7 @@ const Dashboard = () => {
 
       <PageHeader
         title="Dashboard"
-        description={branding.companyName ? `Bolão de ${branding.companyName}` : "Visão geral do sistema"}
+        description={branding.companyName ? `Painel de ${branding.companyName}` : "Visão geral do sistema"}
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
