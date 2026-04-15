@@ -162,10 +162,8 @@ const Ranking = () => {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-16">#</TableHead>
-                     <TableHead>Participante</TableHead>
-                     <TableHead className="hidden sm:table-cell">Setor</TableHead>
-                     <TableHead className="text-center">Pontos</TableHead>
-                     <TableHead className="text-center">Placares exatos</TableHead>
+                    <TableHead>Participante</TableHead>
+                    <TableHead className="hidden sm:table-cell">Setor</TableHead>
                     <TableHead className="text-center">Pontos</TableHead>
                     <TableHead className="text-center">Placares exatos</TableHead>
                   </TableRow>
