@@ -59,6 +59,28 @@ const Admin = () => {
     setAdminName("");
     setAdminEmail("");
   };
+  // Delete company
+  const [deleteCompany, setDeleteCompany] = useState<{ id: string; name: string } | null>(null);
+
+  const removeCompany = useMutation({
+    mutationFn: async (id: string) => {
+      // Delete related data first
+      await supabase.from("company_branding").delete().eq("company_id", id);
+      await supabase.from("scoring_rules").delete().eq("company_id", id);
+      await supabase.from("rankings_cache").delete().eq("company_id", id);
+      await supabase.from("predictions").delete().eq("company_id", id);
+      await supabase.from("participants").delete().eq("company_id", id);
+      await supabase.from("company_users").delete().eq("company_id", id);
+      await supabase.from("audit_logs").delete().eq("company_id", id);
+      const { error } = await supabase.from("companies").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-companies"] });
+      toast.success("Empresa excluída!");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
 
   const addCompany = useMutation({
     mutationFn: async () => {
