@@ -232,6 +232,7 @@ export type Database = {
           department: string | null
           email: string
           id: string
+          initial_password: string | null
           name: string
           user_id: string | null
         }
@@ -242,6 +243,7 @@ export type Database = {
           department?: string | null
           email: string
           id?: string
+          initial_password?: string | null
           name: string
           user_id?: string | null
         }
@@ -252,6 +254,7 @@ export type Database = {
           department?: string | null
           email?: string
           id?: string
+          initial_password?: string | null
           name?: string
           user_id?: string | null
         }
