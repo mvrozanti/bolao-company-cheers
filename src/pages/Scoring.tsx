@@ -1,19 +1,25 @@
-import { Award, Save } from "lucide-react";
+import { Award, Save, RefreshCw } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import PageHeader from "@/components/PageHeader";
 import EmptyState from "@/components/EmptyState";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "sonner";
+
+const tiebreakerOptions = [
+  { value: "most_exact_scores", label: "Mais placares exatos" },
+  { value: "earliest_submission", label: "Palpite enviado primeiro" },
+  { value: "most_winner_hits", label: "Mais acertos de vencedor" },
+];
 
 const Scoring = () => {
   const { profile } = useAuth();
-  const { toast } = useToast();
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({
@@ -66,14 +72,28 @@ const Scoring = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["scoring-rules"] });
-      toast({ title: "Regras salvas com sucesso!" });
+      toast.success("Regras salvas com sucesso!");
     },
-    onError: (err: any) => toast({ title: "Erro", description: err.message, variant: "destructive" }),
+    onError: (err: any) => toast.error(err.message),
+  });
+
+  const recalculate = useMutation({
+    mutationFn: async () => {
+      if (!profile.companyId) throw new Error("Sem empresa");
+      const { error } = await supabase.rpc("recalculate_rankings", { _company_id: profile.companyId });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["rankings"] });
+      toast.success("Ranking recalculado com as regras atuais!");
+    },
+    onError: (e: any) => toast.error(e.message),
   });
 
   return (
     <div className="animate-fade-in">
       <PageHeader title="Regras de Pontuação" description="Configure como os pontos são calculados" />
+
       {!showForm && !rules ? (
         <Card className="shadow-card">
           <CardContent>
@@ -86,38 +106,97 @@ const Scoring = () => {
           </CardContent>
         </Card>
       ) : (
-        <Card className="shadow-card max-w-2xl">
-          <CardHeader><CardTitle className="font-heading">Configuração de Pontos</CardTitle></CardHeader>
-          <CardContent>
-            <form onSubmit={(e) => { e.preventDefault(); saveMutation.mutate(); }} className="space-y-6">
-              <div className="grid sm:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label>Placar exato (pontos)</Label>
-                  <Input type="number" value={form.exact_score_points} onChange={(e) => setForm(f => ({ ...f, exact_score_points: +e.target.value }))} />
+        <div className="grid gap-6 max-w-2xl">
+          <Card className="shadow-card">
+            <CardHeader>
+              <CardTitle className="font-heading">Configuração de Pontos</CardTitle>
+              <CardDescription>Defina quantos pontos cada tipo de acerto vale</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={(e) => { e.preventDefault(); saveMutation.mutate(); }} className="space-y-6">
+                <div className="grid sm:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label>Placar exato</Label>
+                    <Input type="number" min="0" value={form.exact_score_points} onChange={(e) => setForm(f => ({ ...f, exact_score_points: +e.target.value }))} />
+                    <p className="text-xs text-muted-foreground">Acertou o placar exato da partida</p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Acertou vencedor</Label>
+                    <Input type="number" min="0" value={form.winner_points} onChange={(e) => setForm(f => ({ ...f, winner_points: +e.target.value }))} />
+                    <p className="text-xs text-muted-foreground">Acertou quem venceu, mas não o placar</p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Acertou total de gols</Label>
+                    <Input type="number" min="0" value={form.total_goals_points} onChange={(e) => setForm(f => ({ ...f, total_goals_points: +e.target.value }))} />
+                    <p className="text-xs text-muted-foreground">Acertou a soma de gols da partida</p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Acertou empate</Label>
+                    <Input type="number" min="0" value={form.draw_points} onChange={(e) => setForm(f => ({ ...f, draw_points: +e.target.value }))} />
+                    <p className="text-xs text-muted-foreground">Acertou que seria empate, mas não o placar</p>
+                  </div>
                 </div>
                 <div className="space-y-2">
-                  <Label>Acertou vencedor (pontos)</Label>
-                  <Input type="number" value={form.winner_points} onChange={(e) => setForm(f => ({ ...f, winner_points: +e.target.value }))} />
+                  <Label>Critério de desempate</Label>
+                  <Select value={form.tiebreaker_rule} onValueChange={(v) => setForm(f => ({ ...f, tiebreaker_rule: v }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {tiebreakerOptions.map((o) => (
+                        <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-                <div className="space-y-2">
-                  <Label>Acertou total de gols (pontos)</Label>
-                  <Input type="number" value={form.total_goals_points} onChange={(e) => setForm(f => ({ ...f, total_goals_points: +e.target.value }))} />
+                <div className="flex gap-3">
+                  <Button type="submit" className="gradient-hero text-primary-foreground border-0" disabled={saveMutation.isPending}>
+                    <Save className="h-4 w-4 mr-2" /> {saveMutation.isPending ? "Salvando..." : "Salvar regras"}
+                  </Button>
+                  {rules && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => recalculate.mutate()}
+                      disabled={recalculate.isPending}
+                      className="gap-2"
+                    >
+                      <RefreshCw className={`h-4 w-4 ${recalculate.isPending ? "animate-spin" : ""}`} />
+                      Recalcular ranking
+                    </Button>
+                  )}
                 </div>
-                <div className="space-y-2">
-                  <Label>Acertou empate (pontos)</Label>
-                  <Input type="number" value={form.draw_points} onChange={(e) => setForm(f => ({ ...f, draw_points: +e.target.value }))} />
+              </form>
+            </CardContent>
+          </Card>
+
+          {/* Preview of rules */}
+          {rules && (
+            <Card className="shadow-card">
+              <CardHeader>
+                <CardTitle className="font-heading text-base">Resumo da pontuação</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+                  <div className="p-3 rounded-lg bg-muted/50">
+                    <p className="text-2xl font-heading font-bold text-sport-green">{rules.exact_score_points}</p>
+                    <p className="text-xs text-muted-foreground mt-1">Placar exato</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-muted/50">
+                    <p className="text-2xl font-heading font-bold text-sport-blue">{rules.winner_points}</p>
+                    <p className="text-xs text-muted-foreground mt-1">Vencedor</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-muted/50">
+                    <p className="text-2xl font-heading font-bold text-sport-orange">{rules.total_goals_points}</p>
+                    <p className="text-xs text-muted-foreground mt-1">Total de gols</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-muted/50">
+                    <p className="text-2xl font-heading font-bold">{rules.draw_points}</p>
+                    <p className="text-xs text-muted-foreground mt-1">Empate</p>
+                  </div>
                 </div>
-              </div>
-              <div className="space-y-2">
-                <Label>Critério de desempate</Label>
-                <Input value={form.tiebreaker_rule} onChange={(e) => setForm(f => ({ ...f, tiebreaker_rule: e.target.value }))} />
-              </div>
-              <Button type="submit" className="gradient-hero text-primary-foreground border-0" disabled={saveMutation.isPending}>
-                <Save className="h-4 w-4 mr-2" /> {saveMutation.isPending ? "Salvando..." : "Salvar regras"}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+              </CardContent>
+            </Card>
+          )}
+        </div>
       )}
     </div>
   );
