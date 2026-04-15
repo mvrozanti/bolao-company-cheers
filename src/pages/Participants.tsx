@@ -25,6 +25,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
@@ -158,6 +159,21 @@ const Participants = () => {
       toast.success("Senha redefinida com sucesso!");
     },
     onError: (err: any) => toast.error(err.message || "Erro ao redefinir senha."),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (participantId: string) => {
+      const { data, error } = await supabase.functions.invoke("manage-participants", {
+        body: { action: "delete", participantId },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["participants"] });
+      toast.success("Participante excluído com sucesso!");
+    },
+    onError: (err: any) => toast.error(err.message || "Erro ao excluir participante."),
   });
 
   // ── Handlers ─────────────────────────────────────────────
