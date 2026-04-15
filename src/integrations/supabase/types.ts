@@ -198,12 +198,14 @@ export type Database = {
           admin_updated_at: string | null
           away_score: number | null
           away_team: string
+          bracket_position: number | null
           city: string | null
           created_at: string
           home_score: number | null
           home_team: string
           id: string
           match_datetime: string
+          next_match_id: string | null
           round_id: string | null
           stadium: string | null
           status: string
@@ -213,12 +215,14 @@ export type Database = {
           admin_updated_at?: string | null
           away_score?: number | null
           away_team: string
+          bracket_position?: number | null
           city?: string | null
           created_at?: string
           home_score?: number | null
           home_team: string
           id?: string
           match_datetime: string
+          next_match_id?: string | null
           round_id?: string | null
           stadium?: string | null
           status?: string
@@ -228,18 +232,27 @@ export type Database = {
           admin_updated_at?: string | null
           away_score?: number | null
           away_team?: string
+          bracket_position?: number | null
           city?: string | null
           created_at?: string
           home_score?: number | null
           home_team?: string
           id?: string
           match_datetime?: string
+          next_match_id?: string | null
           round_id?: string | null
           stadium?: string | null
           status?: string
           tournament_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "matches_next_match_id_fkey"
+            columns: ["next_match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "matches_round_id_fkey"
             columns: ["round_id"]
