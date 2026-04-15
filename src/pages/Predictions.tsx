@@ -190,19 +190,15 @@ const Predictions = () => {
     return "open";
   };
 
-  const allPhases = [...new Set(matches.map((m) => (m.rounds as any)?.phase).filter(Boolean))];
-
   const filtered = matches.filter((m) => {
-    const phase = (m.rounds as any)?.phase || "";
     const lockStatus = getMatchLockStatus(m);
     const isLocked = lockStatus === "locked" || lockStatus === "finished" || lockStatus === "cancelled";
-    const matchesPhase = phaseFilter === "all" || phase === phaseFilter;
     const matchesStatus =
       statusFilter === "all" ||
       (statusFilter === "open" && !isLocked) ||
       (statusFilter === "locked" && isLocked) ||
       (statusFilter === "predicted" && !!predictionsMap[m.id]);
-    return matchesPhase && matchesStatus;
+    return matchesStatus;
   });
 
   if (!profile.companyId) {
