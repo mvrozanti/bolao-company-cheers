@@ -204,6 +204,48 @@ const AdminMatchesManager = () => {
     onError: (e: any) => toast.error(e.message),
   });
 
+  // ── Delete state ──
+  const [deleteTarget, setDeleteTarget] = useState<{ type: "round" | "match"; id: string; label: string } | null>(null);
+
+  const deleteRound = useMutation({
+    mutationFn: async (id: string) => {
+      // Check if there are matches in this round
+      const { data: roundMatches } = await supabase.from("matches").select("id").eq("round_id", id).limit(1);
+      if (roundMatches && roundMatches.length > 0) {
+        throw new Error("Não é possível excluir rodada com partidas vinculadas. Exclua as partidas primeiro.");
+      }
+      const { error } = await supabase.from("rounds").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["rounds"] });
+      toast.success("Rodada excluída!");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const deleteMatch = useMutation({
+    mutationFn: async (id: string) => {
+      // Delete related predictions first
+      await supabase.from("predictions").delete().eq("match_id", id);
+      const { error } = await supabase.from("matches").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-matches"] });
+      queryClient.invalidateQueries({ queryKey: ["all-matches"] });
+      toast.success("Partida excluída!");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    if (deleteTarget.type === "round") deleteRound.mutate(deleteTarget.id);
+    else deleteMatch.mutate(deleteTarget.id);
+    setDeleteTarget(null);
+  };
+
   const resetMatchForm = () => {
     setEditingMatchId(null);
     setMatchForm({ home_team: "", away_team: "", match_datetime: "", stadium: "", city: "", round_id: "", status: "scheduled" });
