@@ -13,7 +13,7 @@ interface CompanyBranding {
 }
 
 const defaults: CompanyBranding = {
-  companyName: "Bolão Copa",
+  companyName: "Palpitador",
   logoUrl: null,
   bannerUrl: null,
   primaryColor: "#1B7A4A",
