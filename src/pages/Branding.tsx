@@ -80,7 +80,7 @@ const Branding = () => {
         .upload(path, file, { upsert: true });
       if (error) throw error;
 
-      const url = getPublicUrl(path);
+      const url = `${getPublicUrl(path)}?t=${Date.now()}`;
 
       if (type === "logo") {
         await supabase.from("companies").update({ logo_url: url }).eq("id", profile.companyId);
