@@ -419,6 +419,15 @@ const AdminMatchesManager = () => {
                           >
                             <TrophyIcon className="h-4 w-4" />
                           </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-destructive hover:text-destructive"
+                            onClick={() => setDeleteTarget({ type: "match", id: m.id, label: `${m.home_team} vs ${m.away_team}` })}
+                            title="Excluir"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
                         </div>
                       </TableCell>
                     </TableRow>
