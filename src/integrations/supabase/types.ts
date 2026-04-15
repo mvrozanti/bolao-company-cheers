@@ -275,6 +275,7 @@ export type Database = {
           locked_at: string | null
           match_id: string
           participant_id: string
+          points_earned: number | null
           predicted_away_score: number
           predicted_home_score: number
           predicted_total_goals: number | null
@@ -287,6 +288,7 @@ export type Database = {
           locked_at?: string | null
           match_id: string
           participant_id: string
+          points_earned?: number | null
           predicted_away_score: number
           predicted_home_score: number
           predicted_total_goals?: number | null
@@ -299,6 +301,7 @@ export type Database = {
           locked_at?: string | null
           match_id?: string
           participant_id?: string
+          points_earned?: number | null
           predicted_away_score?: number
           predicted_home_score?: number
           predicted_total_goals?: number | null
