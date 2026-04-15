@@ -10,8 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { MatchTeams } from "@/components/MatchTeams";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { formatMatchDate, formatMatchTime } from "@/lib/timezone";
 
 const Dashboard = () => {
   const { profile } = useAuth();
