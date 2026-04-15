@@ -304,19 +304,29 @@ const Participants = () => {
 
   // ── Export ───────────────────────────────────────────────
 
-  const exportParticipants = () => {
-    if (participants.length === 0) {
+  const exportParticipants = async () => {
+    if (counts.total === 0) {
       toast.error("Nenhum participante para exportar.");
       return;
     }
-    const data = participants.map((p) => ({
+    // Fetch all participants for export (not paginated)
+    const { data: allParticipants, error } = await supabase
+      .from("participants")
+      .select("*")
+      .eq("company_id", profile.companyId!)
+      .order("name", { ascending: true });
+    if (error || !allParticipants) {
+      toast.error("Erro ao buscar participantes para exportar.");
+      return;
+    }
+    const exportData = allParticipants.map((p) => ({
       Nome: p.name,
       "E-mail": p.email,
       "Setor/Cargo": p.department || "",
       "Senha Inicial": p.initial_password || "",
       Status: p.active ? "Ativo" : "Inativo",
     }));
-    const ws = XLSX.utils.json_to_sheet(data);
+    const ws = XLSX.utils.json_to_sheet(exportData);
     ws["!cols"] = [{ wch: 25 }, { wch: 30 }, { wch: 20 }, { wch: 20 }, { wch: 10 }];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Participantes");
