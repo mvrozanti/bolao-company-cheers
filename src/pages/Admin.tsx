@@ -1,4 +1,4 @@
-import { Shield, Building2, Users, Calendar, Plus } from "lucide-react";
+import { Shield, Building2, Users, Calendar, Plus, Copy, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,7 +12,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import AdminMatchesManager from "@/components/AdminMatchesManager";
 import { toast } from "sonner";
 
@@ -23,6 +24,14 @@ const Admin = () => {
   const [companyOpen, setCompanyOpen] = useState(false);
   const [companyName, setCompanyName] = useState("");
   const [companySlug, setCompanySlug] = useState("");
+  const [companyStatus, setCompanyStatus] = useState("active");
+  const [adminName, setAdminName] = useState("");
+  const [adminEmail, setAdminEmail] = useState("");
+
+  // Result dialog
+  const [resultOpen, setResultOpen] = useState(false);
+  const [resultData, setResultData] = useState<{ message: string; tempPassword: string | null; userCreated: boolean } | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   const { data: companies = [] } = useQuery({
     queryKey: ["admin-companies"],
@@ -42,23 +51,59 @@ const Admin = () => {
     },
   });
 
+  const resetForm = () => {
+    setCompanyName("");
+    setCompanySlug("");
+    setCompanyStatus("active");
+    setAdminName("");
+    setAdminEmail("");
+  };
+
   const addCompany = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("companies").insert({
-        name: companyName.trim(),
-        slug: companySlug.trim().toLowerCase(),
+      const { data, error } = await supabase.functions.invoke("create-company-with-admin", {
+        body: {
+          companyName: companyName.trim(),
+          companySlug: companySlug.trim().toLowerCase(),
+          companyStatus,
+          adminName: adminName.trim(),
+          adminEmail: adminEmail.trim().toLowerCase(),
+        },
       });
-      if (error) throw error;
+      if (error) throw new Error(error.message);
+      if (data?.error) throw new Error(data.error);
+      return data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["admin-companies"] });
       setCompanyOpen(false);
-      setCompanyName("");
-      setCompanySlug("");
-      toast.success("Empresa cadastrada!");
+      resetForm();
+      setResultData({
+        message: data.message,
+        tempPassword: data.tempPassword,
+        userCreated: data.userCreated,
+      });
+      setResultOpen(true);
+      toast.success("Empresa criada com sucesso. Admin vinculado.");
     },
     onError: (err: any) => toast.error(err.message),
   });
+
+  const handleSlugGenerate = (name: string) => {
+    setCompanyName(name);
+    const slug = name
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+    setCompanySlug(slug);
+  };
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast.success("Copiado!");
+  };
 
   return (
     <div className="animate-fade-in">
@@ -131,26 +176,91 @@ const Admin = () => {
             </CardContent>
           </Card>
 
-          {/* Company Dialog */}
+          {/* Company + Admin Dialog */}
           <Dialog open={companyOpen} onOpenChange={setCompanyOpen}>
-            <DialogContent className="sm:max-w-md">
-              <DialogHeader><DialogTitle className="font-heading">Nova empresa</DialogTitle></DialogHeader>
-              <form onSubmit={(e) => { e.preventDefault(); addCompany.mutate(); }} className="space-y-4">
-                <div className="space-y-2">
-                  <Label>Nome *</Label>
-                  <Input value={companyName} onChange={(e) => setCompanyName(e.target.value)} required maxLength={120} />
+            <DialogContent className="sm:max-w-lg">
+              <DialogHeader>
+                <DialogTitle className="font-heading">Nova empresa + Admin</DialogTitle>
+                <DialogDescription>Preencha os dados da empresa e do administrador responsável.</DialogDescription>
+              </DialogHeader>
+              <form onSubmit={(e) => { e.preventDefault(); addCompany.mutate(); }} className="space-y-5">
+                {/* Company section */}
+                <div className="space-y-3">
+                  <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Dados da empresa</p>
+                  <div className="space-y-2">
+                    <Label>Nome da empresa *</Label>
+                    <Input value={companyName} onChange={(e) => handleSlugGenerate(e.target.value)} required maxLength={120} placeholder="Ex: Empresa ABC" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                      <Label>Slug (URL) *</Label>
+                      <Input value={companySlug} onChange={(e) => setCompanySlug(e.target.value)} required placeholder="empresa-abc" maxLength={60} className="font-mono text-sm" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Status</Label>
+                      <Select value={companyStatus} onValueChange={setCompanyStatus}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="active">Ativo</SelectItem>
+                          <SelectItem value="inactive">Inativo</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label>Slug (URL) *</Label>
-                  <Input value={companySlug} onChange={(e) => setCompanySlug(e.target.value)} required placeholder="minha-empresa" maxLength={60} />
+
+                {/* Admin section */}
+                <div className="space-y-3 border-t pt-4">
+                  <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Administrador da empresa</p>
+                  <div className="space-y-2">
+                    <Label>Nome do administrador *</Label>
+                    <Input value={adminName} onChange={(e) => setAdminName(e.target.value)} required maxLength={120} placeholder="Ex: João Silva" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Email do administrador *</Label>
+                    <Input type="email" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} required maxLength={120} placeholder="admin@empresa.com" />
+                  </div>
                 </div>
+
                 <DialogFooter>
-                  <Button type="button" variant="outline" onClick={() => setCompanyOpen(false)}>Cancelar</Button>
+                  <Button type="button" variant="outline" onClick={() => { setCompanyOpen(false); resetForm(); }}>Cancelar</Button>
                   <Button type="submit" className="gradient-hero text-primary-foreground border-0" disabled={addCompany.isPending}>
-                    {addCompany.isPending ? "Salvando..." : "Cadastrar"}
+                    {addCompany.isPending ? "Criando..." : "Criar empresa + admin"}
                   </Button>
                 </DialogFooter>
               </form>
+            </DialogContent>
+          </Dialog>
+
+          {/* Result Dialog */}
+          <Dialog open={resultOpen} onOpenChange={setResultOpen}>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle className="font-heading text-sport-green">✅ Empresa criada!</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <p className="text-sm text-muted-foreground">{resultData?.message}</p>
+                {resultData?.userCreated && resultData?.tempPassword && (
+                  <div className="rounded-lg border bg-muted/50 p-4 space-y-2">
+                    <p className="text-sm font-medium">Senha temporária do admin:</p>
+                    <div className="flex items-center gap-2">
+                      <code className="flex-1 rounded bg-background px-3 py-2 text-sm font-mono border">
+                        {showPassword ? resultData.tempPassword : "••••••••••••"}
+                      </code>
+                      <Button type="button" size="icon" variant="ghost" onClick={() => setShowPassword(!showPassword)}>
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </Button>
+                      <Button type="button" size="icon" variant="ghost" onClick={() => copyToClipboard(resultData.tempPassword!)}>
+                        <Copy className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <p className="text-xs text-destructive">⚠️ Anote esta senha. Ela não será exibida novamente.</p>
+                  </div>
+                )}
+              </div>
+              <DialogFooter>
+                <Button onClick={() => { setResultOpen(false); setResultData(null); setShowPassword(false); }}>Fechar</Button>
+              </DialogFooter>
             </DialogContent>
           </Dialog>
         </TabsContent>
