@@ -14,6 +14,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import EmptyState from "@/components/EmptyState";
 import { toast } from "sonner";
 import { getFlagUrl } from "@/lib/countryFlags";
+import { localInputToTimestamptz, timestamptzToLocalInput, formatMatchTime, formatMatchDate, formatMatchDateTime } from "@/lib/timezone";
 
 interface RoundRow {
   id: string;
@@ -187,10 +188,7 @@ const MatchCardItem = ({
               <div className="flex items-center gap-1" style={{ color: "#94a3b8" }}>
                 <Clock className="h-3.5 w-3.5" />
                 <span className="text-sm font-semibold">
-                  {new Date(match.match_datetime).toLocaleTimeString("pt-BR", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
+                  {formatMatchTime(match.match_datetime)}
                 </span>
               </div>
             </div>
@@ -213,10 +211,7 @@ const MatchCardItem = ({
       >
         <div className="flex items-center gap-1.5">
           <Calendar className="h-3 w-3" />
-          {new Date(match.match_datetime).toLocaleDateString("pt-BR", {
-            day: "2-digit",
-            month: "short",
-          })}
+          {formatMatchDate(match.match_datetime, { day: "2-digit", month: "short" })}
         </div>
         {match.stadium && (
           <div className="flex items-center gap-1.5">
@@ -263,9 +258,7 @@ const MatchCardItem = ({
 // ── Match Preview (broadcast style) ──
 const MatchPreview = ({ homeTeam, awayTeam, datetime }: { homeTeam: string; awayTeam: string; datetime: string }) => {
   if (!homeTeam && !awayTeam) return null;
-  const time = datetime
-    ? new Date(datetime).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
-    : "--:--";
+  const time = datetime ? formatMatchTime(datetime) : "--:--";
 
   return (
     <div
@@ -394,7 +387,7 @@ const AdminMatchesManager = () => {
         tournament_id: tid,
         home_team: matchForm.home_team.trim(),
         away_team: matchForm.away_team.trim(),
-        match_datetime: matchForm.match_datetime,
+        match_datetime: localInputToTimestamptz(matchForm.match_datetime),
         stadium: matchForm.stadium.trim() || null,
         city: matchForm.city.trim() || null,
         round_id: matchForm.round_id || null,
@@ -504,7 +497,7 @@ const AdminMatchesManager = () => {
     setMatchForm({
       home_team: m.home_team,
       away_team: m.away_team,
-      match_datetime: m.match_datetime ? m.match_datetime.slice(0, 16) : "",
+      match_datetime: timestamptzToLocalInput(m.match_datetime),
       stadium: m.stadium || "",
       city: m.city || "",
       round_id: m.round_id || "",
