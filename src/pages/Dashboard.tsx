@@ -174,27 +174,21 @@ const Dashboard = () => {
             {upcomingMatches.length > 0 ? (
               <div className="space-y-3">
                 {upcomingMatches.map((match: any) => (
-                  <div key={match.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card hover:shadow-sm transition-shadow">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 text-sm font-semibold">
-                        <span className="truncate">{match.home_team}</span>
-                        <span className="text-muted-foreground">×</span>
-                        <span className="truncate">{match.away_team}</span>
-                      </div>
-                      <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
+                  <div key={match.id} className="p-3 rounded-lg border bg-card hover:shadow-sm transition-all duration-200 hover:-translate-y-0.5">
+                    <MatchTeams
+                      homeTeam={match.home_team}
+                      awayTeam={match.away_team}
+                      flagSize={28}
+                    />
+                    <div className="flex items-center justify-between mt-2 text-xs text-muted-foreground">
+                      <div className="flex items-center gap-1">
                         <Calendar className="h-3 w-3" />
                         <span>{format(new Date(match.match_datetime), "dd/MM · HH:mm", { locale: ptBR })}</span>
-                        {match.stadium && (
-                          <>
-                            <MapPin className="h-3 w-3 ml-1" />
-                            <span className="truncate">{match.stadium}</span>
-                          </>
-                        )}
                       </div>
+                      {match.rounds?.name && (
+                        <Badge variant="outline" className="text-xs">{match.rounds.name}</Badge>
+                      )}
                     </div>
-                    {match.rounds?.name && (
-                      <Badge variant="outline" className="text-xs shrink-0">{match.rounds.name}</Badge>
-                    )}
                   </div>
                 ))}
               </div>
