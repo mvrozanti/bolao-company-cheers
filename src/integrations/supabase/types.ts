@@ -515,6 +515,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      recalculate_rankings: {
+        Args: { _company_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin_global" | "admin_company" | "member"

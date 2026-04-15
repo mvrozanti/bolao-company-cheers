@@ -1,22 +1,31 @@
-import { Trophy, Medal } from "lucide-react";
+import { Trophy, Medal, RefreshCw } from "lucide-react";
+import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import PageHeader from "@/components/PageHeader";
 import EmptyState from "@/components/EmptyState";
 import { Card, CardContent } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
+import { toast } from "sonner";
 
-const PodiumSlot = ({ position, name }: { position: number; name?: string }) => {
+const PodiumSlot = ({ position, name, points }: { position: number; name?: string; points?: number }) => {
   const heights = ["h-32", "h-24", "h-20"];
   const colors = ["gradient-gold", "bg-muted", "bg-sport-orange"];
   const labels = ["🥇", "🥈", "🥉"];
   return (
     <div className="flex flex-col items-center">
-      {name && <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center mb-2 font-heading font-bold text-lg">{name.charAt(0)}</div>}
-      <div className={`${colors[position]} ${heights[position]} w-24 rounded-t-xl flex items-end justify-center pb-3`}>
+      {name && (
+        <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center mb-2 font-heading font-bold text-lg">
+          {name.charAt(0)}
+        </div>
+      )}
+      <div className={`${colors[position]} ${heights[position]} w-24 rounded-t-xl flex flex-col items-center justify-end pb-3`}>
         <span className="text-2xl">{labels[position]}</span>
+        {points !== undefined && <span className="text-xs font-bold mt-1">{points} pts</span>}
       </div>
       <p className="text-xs text-muted-foreground mt-2 max-w-[96px] truncate text-center">{name || "—"}</p>
     </div>
@@ -25,35 +34,98 @@ const PodiumSlot = ({ position, name }: { position: number; name?: string }) => 
 
 const Ranking = () => {
   const { profile } = useAuth();
+  const queryClient = useQueryClient();
+  const [roundFilter, setRoundFilter] = useState<string>("overall");
 
-  const { data: rankings = [] } = useQuery({
-    queryKey: ["rankings", profile.companyId],
+  // Rounds for filter
+  const { data: rounds = [] } = useQuery({
+    queryKey: ["rounds-for-ranking"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("rounds").select("*").order("order_index");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Rankings
+  const { data: rankings = [], isLoading } = useQuery({
+    queryKey: ["rankings", profile.companyId, roundFilter],
     queryFn: async () => {
       if (!profile.companyId) return [];
-      const { data, error } = await supabase
+      let query = supabase
         .from("rankings_cache")
-        .select("*, participants(name)")
+        .select("*, participants(name, department)")
         .eq("company_id", profile.companyId)
-        .is("round_id", null)
         .order("position", { ascending: true });
+
+      if (roundFilter === "overall") {
+        query = query.is("round_id", null);
+      } else {
+        query = query.eq("round_id", roundFilter);
+      }
+
+      const { data, error } = await query;
       if (error) throw error;
       return data;
     },
     enabled: !!profile.companyId,
   });
 
+  // Recalculate
+  const recalculate = useMutation({
+    mutationFn: async () => {
+      if (!profile.companyId) throw new Error("Sem empresa");
+      const { error } = await supabase.rpc("recalculate_rankings", { _company_id: profile.companyId });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["rankings"] });
+      toast.success("Ranking recalculado com sucesso!");
+    },
+    onError: (e: any) => toast.error(e.message || "Erro ao recalcular ranking"),
+  });
+
+  const isAdmin = profile.role === "admin_company" || profile.role === "admin_global";
   const top3 = rankings.slice(0, 3);
 
   return (
     <div className="animate-fade-in">
       <PageHeader title="Ranking" description="Acompanhe a classificação dos participantes" />
 
+      {/* Controls */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-6">
+        <Select value={roundFilter} onValueChange={setRoundFilter}>
+          <SelectTrigger className="w-full sm:w-56">
+            <SelectValue placeholder="Filtrar por rodada" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="overall">Ranking Geral</SelectItem>
+            {rounds.map((r) => (
+              <SelectItem key={r.id} value={r.id}>{r.phase} — {r.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {isAdmin && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => recalculate.mutate()}
+            disabled={recalculate.isPending}
+            className="gap-2"
+          >
+            <RefreshCw className={`h-4 w-4 ${recalculate.isPending ? "animate-spin" : ""}`} />
+            {recalculate.isPending ? "Recalculando..." : "Recalcular ranking"}
+          </Button>
+        )}
+      </div>
+
+      {/* Podium */}
       <Card className="shadow-card mb-8">
         <CardContent className="py-8">
           <div className="flex items-end justify-center gap-4">
-            <PodiumSlot position={1} name={(top3[1]?.participants as any)?.name} />
-            <PodiumSlot position={0} name={(top3[0]?.participants as any)?.name} />
-            <PodiumSlot position={2} name={(top3[2]?.participants as any)?.name} />
+            <PodiumSlot position={1} name={(top3[1]?.participants as any)?.name} points={top3[1]?.total_points} />
+            <PodiumSlot position={0} name={(top3[0]?.participants as any)?.name} points={top3[0]?.total_points} />
+            <PodiumSlot position={2} name={(top3[2]?.participants as any)?.name} points={top3[2]?.total_points} />
           </div>
           {rankings.length === 0 && (
             <p className="text-center text-muted-foreground text-sm mt-6">
@@ -63,49 +135,62 @@ const Ranking = () => {
         </CardContent>
       </Card>
 
-      <Tabs defaultValue="geral">
-        <TabsList className="mb-6">
-          <TabsTrigger value="geral">Ranking Geral</TabsTrigger>
-          <TabsTrigger value="rodada">Ranking da Rodada</TabsTrigger>
-        </TabsList>
-        <TabsContent value="geral">
-          <Card className="shadow-card">
-            <CardContent className="p-0">
-              {rankings.length === 0 ? (
-                <EmptyState icon={Trophy} title="Ranking geral indisponível" description="O ranking será calculado automaticamente quando houver palpites e resultados registrados." />
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-16">#</TableHead>
-                      <TableHead>Participante</TableHead>
-                      <TableHead>Pontos</TableHead>
-                      <TableHead>Placares exatos</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rankings.map((r) => (
-                      <TableRow key={r.id}>
-                        <TableCell className="font-bold">{r.position}º</TableCell>
-                        <TableCell className="font-medium">{(r.participants as any)?.name}</TableCell>
-                        <TableCell>{r.total_points}</TableCell>
-                        <TableCell>{r.exact_scores}</TableCell>
+      {/* Full table */}
+      <Card className="shadow-card">
+        <CardContent className="p-0">
+          {isLoading ? (
+            <div className="flex items-center justify-center py-16">
+              <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+            </div>
+          ) : rankings.length === 0 ? (
+            <EmptyState
+              icon={Trophy}
+              title={roundFilter === "overall" ? "Ranking geral indisponível" : "Ranking da rodada indisponível"}
+              description="O ranking será calculado automaticamente quando houver palpites e resultados registrados. O administrador pode recalcular manualmente."
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-16">#</TableHead>
+                    <TableHead>Participante</TableHead>
+                    <TableHead className="hidden sm:table-cell">Setor</TableHead>
+                    <TableHead className="text-center">Pontos</TableHead>
+                    <TableHead className="text-center">Placares exatos</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rankings.map((r, idx) => {
+                    const isTop3 = r.position <= 3;
+                    return (
+                      <TableRow key={r.id} className={isTop3 ? "bg-muted/30" : ""}>
+                        <TableCell>
+                          {r.position <= 3 ? (
+                            <span className="text-lg">{["🥇", "🥈", "🥉"][r.position - 1]}</span>
+                          ) : (
+                            <span className="font-bold text-muted-foreground">{r.position}º</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="font-heading font-semibold">{(r.participants as any)?.name}</TableCell>
+                        <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">
+                          {(r.participants as any)?.department || "—"}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <Badge variant={isTop3 ? "default" : "secondary"} className="text-sm">
+                            {r.total_points}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-center font-mono">{r.exact_scores}</TableCell>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-        <TabsContent value="rodada">
-          <Card className="shadow-card">
-            <CardContent>
-              <EmptyState icon={Medal} title="Ranking da rodada indisponível" description="Nenhuma rodada foi finalizada ainda." />
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 };

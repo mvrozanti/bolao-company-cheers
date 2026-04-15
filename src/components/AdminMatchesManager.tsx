@@ -178,14 +178,27 @@ const AdminMatchesManager = () => {
         })
         .eq("id", scoreMatch.id);
       if (error) throw error;
+
+      // Recalculate rankings for all companies that have predictions on this match
+      if (scoreForm.status === "finished") {
+        const { data: companyIds } = await supabase
+          .from("predictions")
+          .select("company_id")
+          .eq("match_id", scoreMatch.id);
+        const uniqueCompanies = [...new Set(companyIds?.map((c) => c.company_id) || [])];
+        for (const cid of uniqueCompanies) {
+          await supabase.rpc("recalculate_rankings", { _company_id: cid });
+        }
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-matches"] });
       queryClient.invalidateQueries({ queryKey: ["all-matches"] });
       queryClient.invalidateQueries({ queryKey: ["matches-for-predictions"] });
+      queryClient.invalidateQueries({ queryKey: ["rankings"] });
       setScoreOpen(false);
       setScoreMatch(null);
-      toast.success("Resultado atualizado! O placar será refletido em todo o sistema.");
+      toast.success("Resultado atualizado e rankings recalculados!");
     },
     onError: (e: any) => toast.error(e.message),
   });
