@@ -148,6 +148,9 @@ const Matches = () => {
     <div className="animate-fade-in">
       <PageHeader title="Tabela da Copa" description="Acompanhe todas as partidas e resultados" />
 
+      {/* Tournament Bracket at the top */}
+      <TournamentBracket />
+
       {matches.length > 0 && (
         <div className="flex flex-wrap gap-3 mb-6">
           <Badge variant="secondary" className="text-sm py-1 px-3">
