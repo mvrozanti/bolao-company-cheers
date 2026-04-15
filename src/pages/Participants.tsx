@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   Users, Plus, Search, UserCheck, UserX, Edit, ToggleLeft, ToggleRight,
   FileSpreadsheet, AlertCircle, Eye, EyeOff, Copy, RefreshCw, Download, Upload,
+  Trash2,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -24,6 +25,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
@@ -157,6 +159,21 @@ const Participants = () => {
       toast.success("Senha redefinida com sucesso!");
     },
     onError: (err: any) => toast.error(err.message || "Erro ao redefinir senha."),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (participantId: string) => {
+      const { data, error } = await supabase.functions.invoke("manage-participants", {
+        body: { action: "delete", participantId },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["participants"] });
+      toast.success("Participante excluído com sucesso!");
+    },
+    onError: (err: any) => toast.error(err.message || "Erro ao excluir participante."),
   });
 
   // ── Handlers ─────────────────────────────────────────────
@@ -443,6 +460,27 @@ const Participants = () => {
                           >
                             {p.active ? <ToggleRight className="h-4 w-4 text-sport-green" /> : <ToggleLeft className="h-4 w-4 text-muted-foreground" />}
                           </Button>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button variant="ghost" size="icon" title="Excluir" className="text-destructive hover:text-destructive">
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Excluir participante</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Tem certeza que deseja excluir <strong>{p.name}</strong>? Todos os palpites e dados associados serão removidos. Esta ação não pode ser desfeita.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => deleteMutation.mutate(p.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                                  Excluir
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
                         </div>
                       </TableCell>
                     </TableRow>
