@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Edit, Calendar, Clock, MapPin, Trophy as TrophyIcon, Trash2 } from "lucide-react";
+import { Plus, Edit, Calendar, Clock, MapPin, Trophy as TrophyIcon, Trash2, Zap } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import EmptyState from "@/components/EmptyState";
 import { toast } from "sonner";
+import { getFlagUrl } from "@/lib/countryFlags";
 
 interface RoundRow {
   id: string;
@@ -33,16 +34,266 @@ const phases = [
 
 const statusLabels: Record<string, string> = {
   scheduled: "Agendado",
-  in_progress: "Em andamento",
+  in_progress: "Ao Vivo",
   finished: "Finalizado",
   cancelled: "Cancelado",
 };
 
-const statusVariants: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
-  scheduled: "secondary",
-  in_progress: "default",
-  finished: "outline",
-  cancelled: "destructive",
+// ── Team Flag Component ──
+const TeamFlag = ({ team, size = 40 }: { team: string; size?: number }) => {
+  const flagUrl = getFlagUrl(team, size * 2);
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      {flagUrl ? (
+        <img
+          src={flagUrl}
+          alt={team}
+          width={size}
+          height={size * 0.67}
+          className="rounded-sm shadow-md object-cover transition-transform duration-200 hover:scale-110"
+          loading="lazy"
+        />
+      ) : (
+        <div
+          className="rounded-sm flex items-center justify-center text-xs font-bold"
+          style={{
+            width: size,
+            height: size * 0.67,
+            background: "linear-gradient(135deg, #1e293b, #334155)",
+            color: "#94a3b8",
+          }}
+        >
+          {team.slice(0, 3).toUpperCase()}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ── Status indicator ──
+const StatusDot = ({ status }: { status: string }) => {
+  if (status === "in_progress") {
+    return (
+      <span className="relative flex h-3 w-3">
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
+        <span className="relative inline-flex h-3 w-3 rounded-full bg-red-500" />
+      </span>
+    );
+  }
+  if (status === "finished") {
+    return <span className="inline-flex h-3 w-3 rounded-full bg-emerald-500" />;
+  }
+  if (status === "cancelled") {
+    return <span className="inline-flex h-3 w-3 rounded-full bg-gray-500" />;
+  }
+  return <span className="inline-flex h-3 w-3 rounded-full bg-slate-400/50 border border-slate-400" />;
+};
+
+// ── Match Card (FIFA style) ──
+const MatchCardItem = ({
+  match,
+  onEdit,
+  onScore,
+  onDelete,
+}: {
+  match: any;
+  onEdit: () => void;
+  onScore: () => void;
+  onDelete: () => void;
+}) => {
+  const round = match.rounds as any;
+  const isFinished = match.status === "finished";
+  const isLive = match.status === "in_progress";
+
+  return (
+    <div
+      className="group relative rounded-2xl border transition-all duration-300 hover:-translate-y-1"
+      style={{
+        background: "linear-gradient(145deg, #121A2B 0%, #0E1525 100%)",
+        borderColor: isLive ? "#ef4444" : "#1e293b",
+        boxShadow: isLive
+          ? "0 0 20px rgba(239,68,68,0.15), 0 4px 20px rgba(0,0,0,0.3)"
+          : "0 4px 20px rgba(0,0,0,0.2)",
+      }}
+      onMouseEnter={(e) => {
+        if (!isLive) {
+          e.currentTarget.style.borderColor = "#F5C542";
+          e.currentTarget.style.boxShadow = "0 0 25px rgba(245,197,66,0.12), 0 8px 30px rgba(0,0,0,0.3)";
+        }
+      }}
+      onMouseLeave={(e) => {
+        if (!isLive) {
+          e.currentTarget.style.borderColor = "#1e293b";
+          e.currentTarget.style.boxShadow = "0 4px 20px rgba(0,0,0,0.2)";
+        }
+      }}
+    >
+      {/* Top bar */}
+      <div className="flex items-center justify-between px-4 pt-3 pb-2">
+        <div className="flex items-center gap-2">
+          <StatusDot status={match.status} />
+          <span
+            className="text-xs font-bold uppercase tracking-wider"
+            style={{ color: isLive ? "#ef4444" : "#F5C542" }}
+          >
+            {isLive ? "🔴 AO VIVO" : statusLabels[match.status]}
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5 text-xs" style={{ color: "#94a3b8" }}>
+          {round?.phase && (
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase" style={{ background: "#1e293b", color: "#F5C542" }}>
+              {round.phase}
+            </span>
+          )}
+          {round?.name && <span className="hidden sm:inline">• {round.name}</span>}
+        </div>
+      </div>
+
+      {/* Teams & Score */}
+      <div className="flex items-center justify-between px-5 py-4">
+        {/* Home team */}
+        <div className="flex-1 flex flex-col items-center gap-2">
+          <TeamFlag team={match.home_team} size={48} />
+          <span className="text-sm font-bold text-white text-center leading-tight">
+            {match.home_team}
+          </span>
+        </div>
+
+        {/* Score / Time */}
+        <div className="flex-shrink-0 px-3">
+          {isFinished || isLive ? (
+            <div className="flex items-center gap-3">
+              <span
+                className="text-4xl font-extrabold tabular-nums"
+                style={{ color: "#ffffff", fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+              >
+                {match.home_score}
+              </span>
+              <span className="text-lg font-bold" style={{ color: "#475569" }}>
+                ×
+              </span>
+              <span
+                className="text-4xl font-extrabold tabular-nums"
+                style={{ color: "#ffffff", fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+              >
+                {match.away_score}
+              </span>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-1">
+              <span className="text-2xl font-extrabold" style={{ color: "#475569" }}>
+                VS
+              </span>
+              <div className="flex items-center gap-1" style={{ color: "#94a3b8" }}>
+                <Clock className="h-3.5 w-3.5" />
+                <span className="text-sm font-semibold">
+                  {new Date(match.match_datetime).toLocaleTimeString("pt-BR", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Away team */}
+        <div className="flex-1 flex flex-col items-center gap-2">
+          <TeamFlag team={match.away_team} size={48} />
+          <span className="text-sm font-bold text-white text-center leading-tight">
+            {match.away_team}
+          </span>
+        </div>
+      </div>
+
+      {/* Bottom info */}
+      <div
+        className="flex items-center justify-between px-4 py-2.5 rounded-b-2xl text-xs"
+        style={{ background: "#0A0F1C", color: "#64748b" }}
+      >
+        <div className="flex items-center gap-1.5">
+          <Calendar className="h-3 w-3" />
+          {new Date(match.match_datetime).toLocaleDateString("pt-BR", {
+            day: "2-digit",
+            month: "short",
+          })}
+        </div>
+        {match.stadium && (
+          <div className="flex items-center gap-1.5">
+            <MapPin className="h-3 w-3" />
+            <span className="truncate max-w-[140px]">
+              {match.stadium}
+              {match.city ? `, ${match.city}` : ""}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Action buttons overlay on hover */}
+      <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+        <button
+          onClick={onEdit}
+          className="p-1.5 rounded-lg transition-colors"
+          style={{ background: "#1e293b", color: "#94a3b8" }}
+          title="Editar"
+        >
+          <Edit className="h-3.5 w-3.5" />
+        </button>
+        <button
+          onClick={onScore}
+          className="p-1.5 rounded-lg transition-colors"
+          style={{ background: "#1e293b", color: "#F5C542" }}
+          title="Resultado"
+        >
+          <TrophyIcon className="h-3.5 w-3.5" />
+        </button>
+        <button
+          onClick={onDelete}
+          className="p-1.5 rounded-lg transition-colors"
+          style={{ background: "#1e293b", color: "#ef4444" }}
+          title="Excluir"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// ── Match Preview (broadcast style) ──
+const MatchPreview = ({ homeTeam, awayTeam, datetime }: { homeTeam: string; awayTeam: string; datetime: string }) => {
+  if (!homeTeam && !awayTeam) return null;
+  const time = datetime
+    ? new Date(datetime).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+    : "--:--";
+
+  return (
+    <div
+      className="rounded-xl p-5 mb-4"
+      style={{
+        background: "linear-gradient(145deg, #0A0F1C 0%, #121A2B 100%)",
+        border: "1px solid #1e293b",
+      }}
+    >
+      <p className="text-center text-[10px] font-bold uppercase tracking-widest mb-3" style={{ color: "#F5C542" }}>
+        Preview da partida
+      </p>
+      <div className="flex items-center justify-center gap-6">
+        <div className="flex flex-col items-center gap-1.5">
+          <TeamFlag team={homeTeam || "TBD"} size={40} />
+          <span className="text-xs font-bold text-white">{homeTeam || "Mandante"}</span>
+        </div>
+        <div className="flex flex-col items-center">
+          <span className="text-xl font-extrabold" style={{ color: "#475569" }}>VS</span>
+          <span className="text-[10px]" style={{ color: "#64748b" }}>{time}</span>
+        </div>
+        <div className="flex flex-col items-center gap-1.5">
+          <TeamFlag team={awayTeam || "TBD"} size={40} />
+          <span className="text-xs font-bold text-white">{awayTeam || "Visitante"}</span>
+        </div>
+      </div>
+    </div>
+  );
 };
 
 const AdminMatchesManager = () => {
@@ -180,7 +431,6 @@ const AdminMatchesManager = () => {
         .eq("id", scoreMatch.id);
       if (error) throw error;
 
-      // Recalculate rankings for all companies that have predictions on this match
       if (scoreForm.status === "finished") {
         const { data: companyIds } = await supabase
           .from("predictions")
@@ -209,7 +459,6 @@ const AdminMatchesManager = () => {
 
   const deleteRound = useMutation({
     mutationFn: async (id: string) => {
-      // Check if there are matches in this round
       const { data: roundMatches } = await supabase.from("matches").select("id").eq("round_id", id).limit(1);
       if (roundMatches && roundMatches.length > 0) {
         throw new Error("Não é possível excluir rodada com partidas vinculadas. Exclua as partidas primeiro.");
@@ -226,7 +475,6 @@ const AdminMatchesManager = () => {
 
   const deleteMatch = useMutation({
     mutationFn: async (id: string) => {
-      // Delete related predictions first
       await supabase.from("predictions").delete().eq("match_id", id);
       const { error } = await supabase.from("matches").delete().eq("id", id);
       if (error) throw error;
@@ -274,6 +522,11 @@ const AdminMatchesManager = () => {
     });
     setScoreOpen(true);
   };
+
+  // ── Stats ──
+  const liveCount = matches.filter((m) => m.status === "in_progress").length;
+  const finishedCount = matches.filter((m) => m.status === "finished").length;
+  const scheduledCount = matches.filter((m) => m.status === "scheduled").length;
 
   return (
     <>
@@ -335,130 +588,130 @@ const AdminMatchesManager = () => {
         </CardContent>
       </Card>
 
-      {/* ── Matches section ── */}
-      <Card className="shadow-card">
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="font-heading text-base">Partidas</CardTitle>
+      {/* ── Matches section (FIFA style) ── */}
+      <div
+        className="rounded-2xl p-5 md:p-6"
+        style={{
+          background: "linear-gradient(180deg, #0A0F1C 0%, #0D1320 100%)",
+          border: "1px solid #1e293b",
+        }}
+      >
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 className="text-lg font-bold text-white font-heading flex items-center gap-2">
+              <Zap className="h-5 w-5" style={{ color: "#F5C542" }} />
+              Partidas
+            </h2>
+            <div className="flex items-center gap-3 mt-1.5">
+              {liveCount > 0 && (
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-red-400">
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
+                  </span>
+                  {liveCount} ao vivo
+                </span>
+              )}
+              <span className="text-xs" style={{ color: "#64748b" }}>
+                {matches.length} partida{matches.length !== 1 ? "s" : ""} • {finishedCount} finalizadas • {scheduledCount} agendadas
+              </span>
+            </div>
+          </div>
           <Button
             size="sm"
-            className="gradient-hero text-primary-foreground border-0 gap-1"
-            onClick={() => { resetMatchForm(); setMatchOpen(true); }}
+            onClick={() => {
+              resetMatchForm();
+              setMatchOpen(true);
+            }}
+            className="gap-1.5 rounded-xl font-semibold text-sm border-0"
+            style={{ background: "linear-gradient(135deg, #F5C542, #d4a832)", color: "#0A0F1C" }}
           >
             <Plus className="h-4 w-4" /> Nova partida
           </Button>
-        </CardHeader>
-        <CardContent className="p-0">
-          {matches.length === 0 ? (
-            <EmptyState
-              icon={TrophyIcon}
-              title="Nenhuma partida cadastrada"
-              description="Cadastre as partidas da Copa do Mundo para que as empresas possam criar seus palpites."
-              action={
-                <Button
-                  onClick={() => { resetMatchForm(); setMatchOpen(true); }}
-                  className="gradient-hero text-primary-foreground border-0 gap-1"
-                >
-                  <Plus className="h-4 w-4" /> Cadastrar primeira partida
-                </Button>
-              }
-            />
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Partida</TableHead>
-                    <TableHead>Data/Hora</TableHead>
-                    <TableHead className="hidden md:table-cell">Rodada</TableHead>
-                    <TableHead className="hidden lg:table-cell">Local</TableHead>
-                    <TableHead>Placar</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {matches.map((m) => (
-                    <TableRow key={m.id}>
-                      <TableCell className="font-heading font-semibold whitespace-nowrap">
-                        {m.home_team} <span className="text-muted-foreground font-normal">vs</span> {m.away_team}
-                      </TableCell>
-                      <TableCell className="text-sm whitespace-nowrap">
-                        {new Date(m.match_datetime).toLocaleDateString("pt-BR", {
-                          day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit",
-                        })}
-                      </TableCell>
-                      <TableCell className="hidden md:table-cell text-sm">
-                        {(m.rounds as any)?.name || "—"}
-                      </TableCell>
-                      <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">
-                        {m.stadium ? `${m.stadium}${m.city ? `, ${m.city}` : ""}` : "—"}
-                      </TableCell>
-                      <TableCell>
-                        {m.home_score !== null && m.away_score !== null ? (
-                          <span className="font-heading font-bold text-sport-green">
-                            {m.home_score} x {m.away_score}
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={statusVariants[m.status]}>{statusLabels[m.status]}</Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-1">
-                          <Button variant="ghost" size="icon" onClick={() => openEditMatch(m)} title="Editar">
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => openScore(m)}
-                            title="Atualizar resultado"
-                            className="text-sport-green"
-                          >
-                            <TrophyIcon className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="text-destructive hover:text-destructive"
-                            onClick={() => setDeleteTarget({ type: "match", id: m.id, label: `${m.home_team} vs ${m.away_team}` })}
-                            title="Excluir"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+        </div>
+
+        {/* Match grid */}
+        {matches.length === 0 ? (
+          <div className="rounded-xl py-16 flex flex-col items-center justify-center" style={{ background: "#121A2B" }}>
+            <TrophyIcon className="h-12 w-12 mb-3" style={{ color: "#1e293b" }} />
+            <p className="text-white font-semibold text-sm">Nenhuma partida cadastrada</p>
+            <p className="text-xs mt-1" style={{ color: "#64748b" }}>
+              Cadastre as partidas da Copa do Mundo
+            </p>
+            <Button
+              size="sm"
+              onClick={() => {
+                resetMatchForm();
+                setMatchOpen(true);
+              }}
+              className="gap-1.5 rounded-xl font-semibold text-sm border-0 mt-4"
+              style={{ background: "linear-gradient(135deg, #F5C542, #d4a832)", color: "#0A0F1C" }}
+            >
+              <Plus className="h-4 w-4" /> Cadastrar primeira partida
+            </Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {matches.map((m, i) => (
+              <div
+                key={m.id}
+                className="animate-fade-in"
+                style={{ animationDelay: `${Math.min(i * 50, 300)}ms`, animationFillMode: "both" }}
+              >
+                <MatchCardItem
+                  match={m}
+                  onEdit={() => openEditMatch(m)}
+                  onScore={() => openScore(m)}
+                  onDelete={() =>
+                    setDeleteTarget({
+                      type: "match",
+                      id: m.id,
+                      label: `${m.home_team} vs ${m.away_team}`,
+                    })
+                  }
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* ── Round Dialog ── */}
       <Dialog open={roundOpen} onOpenChange={setRoundOpen}>
         <DialogContent className="sm:max-w-md">
-          <DialogHeader><DialogTitle className="font-heading">Nova rodada</DialogTitle></DialogHeader>
-          <form onSubmit={(e) => { e.preventDefault(); addRound.mutate(); }} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle className="font-heading">Nova rodada</DialogTitle>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              addRound.mutate();
+            }}
+            className="space-y-4"
+          >
             <div className="space-y-2">
               <Label>Nome da rodada *</Label>
               <Input
                 value={roundForm.name}
                 onChange={(e) => setRoundForm((f) => ({ ...f, name: e.target.value }))}
                 placeholder="Ex: Rodada 1, Jogo 1"
-                required maxLength={100}
+                required
+                maxLength={100}
               />
             </div>
             <div className="space-y-2">
               <Label>Fase *</Label>
               <Select value={roundForm.phase} onValueChange={(v) => setRoundForm((f) => ({ ...f, phase: v }))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
-                  {phases.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                  {phases.map((p) => (
+                    <SelectItem key={p} value={p}>
+                      {p}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -471,7 +724,9 @@ const AdminMatchesManager = () => {
               />
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setRoundOpen(false)}>Cancelar</Button>
+              <Button type="button" variant="outline" onClick={() => setRoundOpen(false)}>
+                Cancelar
+              </Button>
               <Button type="submit" className="gradient-hero text-primary-foreground border-0" disabled={addRound.isPending}>
                 {addRound.isPending ? "Salvando..." : "Cadastrar"}
               </Button>
@@ -480,15 +735,33 @@ const AdminMatchesManager = () => {
         </DialogContent>
       </Dialog>
 
-      {/* ── Match Dialog ── */}
-      <Dialog open={matchOpen} onOpenChange={(v) => { setMatchOpen(v); if (!v) resetMatchForm(); }}>
+      {/* ── Match Dialog (FIFA style) ── */}
+      <Dialog
+        open={matchOpen}
+        onOpenChange={(v) => {
+          setMatchOpen(v);
+          if (!v) resetMatchForm();
+        }}
+      >
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="font-heading">
-              {editingMatchId ? "Editar partida" : "Nova partida"}
-            </DialogTitle>
+            <DialogTitle className="font-heading">{editingMatchId ? "Editar partida" : "Nova partida"}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={(e) => { e.preventDefault(); saveMatch.mutate(); }} className="space-y-4">
+
+          {/* Live preview */}
+          <MatchPreview
+            homeTeam={matchForm.home_team}
+            awayTeam={matchForm.away_team}
+            datetime={matchForm.match_datetime}
+          />
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveMatch.mutate();
+            }}
+            className="space-y-4"
+          >
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Seleção mandante *</Label>
@@ -496,7 +769,8 @@ const AdminMatchesManager = () => {
                   value={matchForm.home_team}
                   onChange={(e) => setMatchForm((f) => ({ ...f, home_team: e.target.value }))}
                   placeholder="Ex: Brasil"
-                  required maxLength={60}
+                  required
+                  maxLength={60}
                 />
               </div>
               <div className="space-y-2">
@@ -505,7 +779,8 @@ const AdminMatchesManager = () => {
                   value={matchForm.away_team}
                   onChange={(e) => setMatchForm((f) => ({ ...f, away_team: e.target.value }))}
                   placeholder="Ex: Argentina"
-                  required maxLength={60}
+                  required
+                  maxLength={60}
                 />
               </div>
             </div>
@@ -521,10 +796,14 @@ const AdminMatchesManager = () => {
             <div className="space-y-2">
               <Label>Rodada</Label>
               <Select value={matchForm.round_id} onValueChange={(v) => setMatchForm((f) => ({ ...f, round_id: v }))}>
-                <SelectTrigger><SelectValue placeholder="Selecione uma rodada (opcional)" /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione uma rodada (opcional)" />
+                </SelectTrigger>
                 <SelectContent>
                   {rounds.map((r) => (
-                    <SelectItem key={r.id} value={r.id}>{r.phase} — {r.name}</SelectItem>
+                    <SelectItem key={r.id} value={r.id}>
+                      {r.phase} — {r.name}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -553,7 +832,9 @@ const AdminMatchesManager = () => {
               <div className="space-y-2">
                 <Label>Status</Label>
                 <Select value={matchForm.status} onValueChange={(v) => setMatchForm((f) => ({ ...f, status: v }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="scheduled">Agendado</SelectItem>
                     <SelectItem value="in_progress">Em andamento</SelectItem>
@@ -564,7 +845,16 @@ const AdminMatchesManager = () => {
               </div>
             )}
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => { setMatchOpen(false); resetMatchForm(); }}>Cancelar</Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setMatchOpen(false);
+                  resetMatchForm();
+                }}
+              >
+                Cancelar
+              </Button>
               <Button type="submit" className="gradient-hero text-primary-foreground border-0" disabled={saveMatch.isPending}>
                 {saveMatch.isPending ? "Salvando..." : editingMatchId ? "Salvar" : "Cadastrar"}
               </Button>
@@ -573,53 +863,91 @@ const AdminMatchesManager = () => {
         </DialogContent>
       </Dialog>
 
-      {/* ── Score Dialog ── */}
-      <Dialog open={scoreOpen} onOpenChange={(v) => { setScoreOpen(v); if (!v) setScoreMatch(null); }}>
-        <DialogContent className="sm:max-w-sm">
+      {/* ── Score Dialog (ESPN style) ── */}
+      <Dialog
+        open={scoreOpen}
+        onOpenChange={(v) => {
+          setScoreOpen(v);
+          if (!v) setScoreMatch(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="font-heading">Atualizar resultado</DialogTitle>
           </DialogHeader>
           {scoreMatch && (
-            <form onSubmit={(e) => { e.preventDefault(); updateScore.mutate(); }} className="space-y-5">
-              <div className="text-center">
-                <p className="font-heading font-bold text-lg">
-                  {scoreMatch.home_team} <span className="text-muted-foreground font-normal">vs</span> {scoreMatch.away_team}
-                </p>
-                <p className="text-sm text-muted-foreground mt-1">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                updateScore.mutate();
+              }}
+              className="space-y-5"
+            >
+              {/* Score card visual */}
+              <div
+                className="rounded-xl p-5"
+                style={{
+                  background: "linear-gradient(145deg, #0A0F1C, #121A2B)",
+                  border: "1px solid #1e293b",
+                }}
+              >
+                <div className="flex items-center justify-center gap-6">
+                  <div className="flex flex-col items-center gap-2">
+                    <TeamFlag team={scoreMatch.home_team} size={48} />
+                    <span className="text-xs font-bold text-white">{scoreMatch.home_team}</span>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <Input
+                      type="number"
+                      min={0}
+                      className="w-16 text-center text-3xl font-extrabold font-heading border-0"
+                      style={{
+                        background: "#1e293b",
+                        color: "#ffffff",
+                      }}
+                      value={scoreForm.home_score}
+                      onChange={(e) => setScoreForm((f) => ({ ...f, home_score: +e.target.value }))}
+                    />
+                    <span className="text-xl font-bold" style={{ color: "#475569" }}>
+                      ×
+                    </span>
+                    <Input
+                      type="number"
+                      min={0}
+                      className="w-16 text-center text-3xl font-extrabold font-heading border-0"
+                      style={{
+                        background: "#1e293b",
+                        color: "#ffffff",
+                      }}
+                      value={scoreForm.away_score}
+                      onChange={(e) => setScoreForm((f) => ({ ...f, away_score: +e.target.value }))}
+                    />
+                  </div>
+
+                  <div className="flex flex-col items-center gap-2">
+                    <TeamFlag team={scoreMatch.away_team} size={48} />
+                    <span className="text-xs font-bold text-white">{scoreMatch.away_team}</span>
+                  </div>
+                </div>
+
+                <p className="text-center text-[10px] mt-3" style={{ color: "#64748b" }}>
                   {new Date(scoreMatch.match_datetime).toLocaleDateString("pt-BR", {
-                    day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit",
+                    day: "2-digit",
+                    month: "long",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
                   })}
                 </p>
-              </div>
-
-              <div className="flex items-center justify-center gap-4">
-                <div className="text-center">
-                  <Label className="text-xs text-muted-foreground">{scoreMatch.home_team}</Label>
-                  <Input
-                    type="number"
-                    min={0}
-                    className="w-20 text-center text-2xl font-heading font-bold mt-1"
-                    value={scoreForm.home_score}
-                    onChange={(e) => setScoreForm((f) => ({ ...f, home_score: +e.target.value }))}
-                  />
-                </div>
-                <span className="text-2xl font-bold text-muted-foreground pt-5">×</span>
-                <div className="text-center">
-                  <Label className="text-xs text-muted-foreground">{scoreMatch.away_team}</Label>
-                  <Input
-                    type="number"
-                    min={0}
-                    className="w-20 text-center text-2xl font-heading font-bold mt-1"
-                    value={scoreForm.away_score}
-                    onChange={(e) => setScoreForm((f) => ({ ...f, away_score: +e.target.value }))}
-                  />
-                </div>
               </div>
 
               <div className="space-y-2">
                 <Label>Status da partida</Label>
                 <Select value={scoreForm.status} onValueChange={(v) => setScoreForm((f) => ({ ...f, status: v }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="in_progress">Em andamento</SelectItem>
                     <SelectItem value="finished">Finalizado</SelectItem>
@@ -628,8 +956,15 @@ const AdminMatchesManager = () => {
               </div>
 
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setScoreOpen(false)}>Cancelar</Button>
-                <Button type="submit" className="gradient-hero text-primary-foreground border-0" disabled={updateScore.isPending}>
+                <Button type="button" variant="outline" onClick={() => setScoreOpen(false)}>
+                  Cancelar
+                </Button>
+                <Button
+                  type="submit"
+                  className="border-0 font-semibold"
+                  style={{ background: "linear-gradient(135deg, #F5C542, #d4a832)", color: "#0A0F1C" }}
+                  disabled={updateScore.isPending}
+                >
                   {updateScore.isPending ? "Salvando..." : "Salvar resultado"}
                 </Button>
               </DialogFooter>
@@ -637,6 +972,7 @@ const AdminMatchesManager = () => {
           )}
         </DialogContent>
       </Dialog>
+
       {/* ── Delete Confirmation ── */}
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <AlertDialogContent>
@@ -648,7 +984,10 @@ const AdminMatchesManager = () => {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogAction
+              onClick={confirmDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
               Excluir
             </AlertDialogAction>
           </AlertDialogFooter>
