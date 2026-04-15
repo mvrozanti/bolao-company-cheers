@@ -21,6 +21,7 @@ import Rules from "./pages/Rules";
 import Branding from "./pages/Branding";
 import Admin from "./pages/Admin";
 import CompanySettings from "./pages/CompanySettings";
+import MyAccount from "./pages/MyAccount";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -54,6 +55,7 @@ const App = () => (
               <Route path="/scoring" element={<Scoring />} />
               <Route path="/branding" element={<Branding />} />
               <Route path="/settings" element={<CompanySettings />} />
+              <Route path="/my-account" element={<MyAccount />} />
               <Route path="/admin" element={
                 <ProtectedRoute requiredRole="admin_global"><Admin /></ProtectedRoute>
               } />
