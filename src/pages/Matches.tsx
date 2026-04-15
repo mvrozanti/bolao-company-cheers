@@ -8,10 +8,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { MatchTeams } from "@/components/MatchTeams";
 
 const statusLabels: Record<string, string> = {
   scheduled: "Agendado",
-  in_progress: "Em andamento",
+  in_progress: "Ao Vivo",
   finished: "Finalizado",
   cancelled: "Cancelado",
 };
@@ -29,10 +30,10 @@ const MatchCard = ({ match }: { match: any }) => {
   const isLive = match.status === "in_progress";
 
   return (
-    <Card className={`shadow-card hover:shadow-elevated transition-shadow ${isLive ? "ring-2 ring-sport-green" : ""}`}>
+    <Card className={`shadow-card hover:shadow-elevated transition-all duration-200 hover:-translate-y-1 ${isLive ? "ring-2 ring-sport-green" : ""}`}>
       <CardContent className="p-5">
         {/* Phase / Round badge */}
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             {round?.phase && <Badge variant="secondary" className="text-xs">{round.phase}</Badge>}
             {round?.name && <span className="text-xs text-muted-foreground">{round.name}</span>}
@@ -43,33 +44,26 @@ const MatchCard = ({ match }: { match: any }) => {
           </Badge>
         </div>
 
-        {/* Teams & Score */}
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex-1 text-right">
-            <p className="font-heading font-bold text-base md:text-lg">{match.home_team}</p>
-          </div>
+        {/* Teams & Score - using shared component */}
+        <MatchTeams
+          homeTeam={match.home_team}
+          awayTeam={match.away_team}
+          homeScore={match.home_score}
+          awayScore={match.away_score}
+          showScore={isFinished || isLive}
+          isLive={isLive}
+          flagSize={36}
+        />
 
-          <div className="flex-shrink-0 text-center px-4">
-            {isFinished || isLive ? (
-              <div className="flex items-center gap-2">
-                <span className="text-2xl md:text-3xl font-heading font-extrabold">{match.home_score}</span>
-                <span className="text-lg text-muted-foreground">×</span>
-                <span className="text-2xl md:text-3xl font-heading font-extrabold">{match.away_score}</span>
-              </div>
-            ) : (
-              <div className="flex items-center gap-1 text-muted-foreground">
-                <Clock className="h-4 w-4" />
-                <span className="text-sm font-medium">
-                  {new Date(match.match_datetime).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
-                </span>
-              </div>
-            )}
+        {/* Time for scheduled matches */}
+        {!isFinished && !isLive && (
+          <div className="flex items-center justify-center gap-1 mt-3 text-muted-foreground">
+            <Clock className="h-3.5 w-3.5" />
+            <span className="text-sm font-medium">
+              {new Date(match.match_datetime).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+            </span>
           </div>
-
-          <div className="flex-1 text-left">
-            <p className="font-heading font-bold text-base md:text-lg">{match.away_team}</p>
-          </div>
-        </div>
+        )}
 
         {/* Meta info */}
         <div className="flex items-center justify-between mt-3 text-xs text-muted-foreground">
@@ -87,7 +81,6 @@ const MatchCard = ({ match }: { match: any }) => {
           )}
         </div>
 
-        {/* Last updated */}
         {match.admin_updated_at && (
           <p className="text-[10px] text-muted-foreground mt-2 text-right">
             Resultado atualizado em {new Date(match.admin_updated_at).toLocaleDateString("pt-BR", {
@@ -117,7 +110,6 @@ const Matches = () => {
     },
   });
 
-  // Extract unique phases for filter
   const allPhases = [...new Set(matches.map((m) => (m.rounds as any)?.phase).filter(Boolean))];
 
   const filtered = matches.filter((m) => {
@@ -131,7 +123,6 @@ const Matches = () => {
     return matchesSearch && matchesPhase && matchesStatus;
   });
 
-  // Group by phase
   const grouped = filtered.reduce<Record<string, any[]>>((acc, m) => {
     const phase = (m.rounds as any)?.phase || "Sem fase definida";
     if (!acc[phase]) acc[phase] = [];
@@ -140,20 +131,14 @@ const Matches = () => {
   }, {});
 
   const phaseOrder = [
-    "Fase de Grupos",
-    "Oitavas de Final",
-    "Quartas de Final",
-    "Semifinal",
-    "Disputa 3º Lugar",
-    "Final",
-    "Sem fase definida",
+    "Fase de Grupos", "Oitavas de Final", "Quartas de Final",
+    "Semifinal", "Disputa 3º Lugar", "Final", "Sem fase definida",
   ];
 
   const sortedPhases = Object.keys(grouped).sort(
     (a, b) => (phaseOrder.indexOf(a) === -1 ? 99 : phaseOrder.indexOf(a)) - (phaseOrder.indexOf(b) === -1 ? 99 : phaseOrder.indexOf(b))
   );
 
-  // Stats
   const scheduledCount = matches.filter((m) => m.status === "scheduled").length;
   const liveCount = matches.filter((m) => m.status === "in_progress").length;
   const finishedCount = matches.filter((m) => m.status === "finished").length;
@@ -162,7 +147,6 @@ const Matches = () => {
     <div className="animate-fade-in">
       <PageHeader title="Tabela da Copa" description="Acompanhe todas as partidas e resultados" />
 
-      {/* Quick stats */}
       {matches.length > 0 && (
         <div className="flex flex-wrap gap-3 mb-6">
           <Badge variant="secondary" className="text-sm py-1 px-3">
@@ -179,30 +163,20 @@ const Matches = () => {
         </div>
       )}
 
-      {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3 mb-6">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Buscar seleção..."
-            className="pl-9"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+          <Input placeholder="Buscar seleção..." className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <Select value={phaseFilter} onValueChange={setPhaseFilter}>
-          <SelectTrigger className="w-full sm:w-48">
-            <SelectValue placeholder="Fase" />
-          </SelectTrigger>
+          <SelectTrigger className="w-full sm:w-48"><SelectValue placeholder="Fase" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todas as fases</SelectItem>
             {allPhases.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-full sm:w-44">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
+          <SelectTrigger className="w-full sm:w-44"><SelectValue placeholder="Status" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos</SelectItem>
             <SelectItem value="scheduled">Agendado</SelectItem>
@@ -212,7 +186,6 @@ const Matches = () => {
         </Select>
       </div>
 
-      {/* Content */}
       {isLoading ? (
         <div className="flex items-center justify-center py-16">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
@@ -220,21 +193,13 @@ const Matches = () => {
       ) : matches.length === 0 ? (
         <Card className="shadow-card">
           <CardContent>
-            <EmptyState
-              icon={Trophy}
-              title="Nenhuma partida cadastrada ainda"
-              description="As partidas da Copa do Mundo serão cadastradas pelo administrador global. Quando disponíveis, aparecerão organizadas por fase e rodada."
-            />
+            <EmptyState icon={Trophy} title="Nenhuma partida cadastrada ainda" description="As partidas da Copa do Mundo serão cadastradas pelo administrador global." />
           </CardContent>
         </Card>
       ) : filtered.length === 0 ? (
         <Card className="shadow-card">
           <CardContent>
-            <EmptyState
-              icon={Search}
-              title="Nenhuma partida encontrada"
-              description="Tente ajustar os filtros ou o termo de busca."
-            />
+            <EmptyState icon={Search} title="Nenhuma partida encontrada" description="Tente ajustar os filtros ou o termo de busca." />
           </CardContent>
         </Card>
       ) : (
@@ -246,9 +211,7 @@ const Matches = () => {
                 <Badge variant="outline" className="text-xs">{grouped[phase].length} jogo{grouped[phase].length !== 1 ? "s" : ""}</Badge>
               </div>
               <div className="grid md:grid-cols-2 gap-4">
-                {grouped[phase].map((m) => (
-                  <MatchCard key={m.id} match={m} />
-                ))}
+                {grouped[phase].map((m) => <MatchCard key={m.id} match={m} />)}
               </div>
             </div>
           ))}
