@@ -305,6 +305,7 @@ const AdminMatchesManager = () => {
                     <TableHead className="w-16">Ordem</TableHead>
                     <TableHead>Nome</TableHead>
                     <TableHead>Fase</TableHead>
+                    <TableHead className="text-right w-16">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -314,6 +315,16 @@ const AdminMatchesManager = () => {
                       <TableCell className="font-medium">{r.name}</TableCell>
                       <TableCell>
                         <Badge variant="secondary">{r.phase}</Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="text-destructive hover:text-destructive"
+                          onClick={() => setDeleteTarget({ type: "round", id: r.id, label: r.name })}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))}
