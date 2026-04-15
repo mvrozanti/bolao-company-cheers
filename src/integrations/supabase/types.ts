@@ -161,6 +161,38 @@ export type Database = {
           },
         ]
       }
+      feed_reactions: {
+        Row: {
+          created_at: string
+          id: string
+          prediction_id: string
+          reaction_type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          prediction_id: string
+          reaction_type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          prediction_id?: string
+          reaction_type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feed_reactions_prediction_id_fkey"
+            columns: ["prediction_id"]
+            isOneToOne: false
+            referencedRelation: "predictions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       matches: {
         Row: {
           admin_updated_at: string | null
@@ -270,6 +302,7 @@ export type Database = {
       }
       predictions: {
         Row: {
+          comment: string | null
           company_id: string
           id: string
           locked_at: string | null
@@ -283,6 +316,7 @@ export type Database = {
           submitted_at: string
         }
         Insert: {
+          comment?: string | null
           company_id: string
           id?: string
           locked_at?: string | null
@@ -296,6 +330,7 @@ export type Database = {
           submitted_at?: string
         }
         Update: {
+          comment?: string | null
           company_id?: string
           id?: string
           locked_at?: string | null

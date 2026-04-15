@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 
-type PredictionDraft = { home: string; away: string };
+type PredictionDraft = { home: string; away: string; comment: string };
 
 const Predictions = () => {
   const { profile, user } = useAuth();
@@ -109,7 +109,7 @@ const Predictions = () => {
   }, {});
 
   const savePrediction = useMutation({
-    mutationFn: async ({ matchId, home, away }: { matchId: string; home: number; away: number }) => {
+    mutationFn: async ({ matchId, home, away, comment }: { matchId: string; home: number; away: number; comment: string }) => {
       if (!participant?.id || !profile.companyId) throw new Error("Sem participante vinculado");
       const existing = predictionsMap[matchId];
       const totalGoals = home + away;
@@ -123,6 +123,7 @@ const Predictions = () => {
             predicted_away_score: away,
             predicted_total_goals: totalGoals,
             predicted_winner: winner,
+            comment: comment || null,
             submitted_at: new Date().toISOString(),
           })
           .eq("id", existing.id);
@@ -138,6 +139,7 @@ const Predictions = () => {
             predicted_away_score: away,
             predicted_total_goals: totalGoals,
             predicted_winner: winner,
+            comment: comment || null,
           });
         if (error) throw error;
       }
@@ -160,19 +162,19 @@ const Predictions = () => {
       toast.error("Informe placares válidos (números >= 0)");
       return;
     }
-    savePrediction.mutate({ matchId, home, away });
+    savePrediction.mutate({ matchId, home, away, comment: draft.comment || "" });
   };
 
   const getDraft = (matchId: string): PredictionDraft => {
     if (drafts[matchId]) return drafts[matchId];
     const existing = predictionsMap[matchId];
     if (existing) {
-      return { home: String(existing.predicted_home_score), away: String(existing.predicted_away_score) };
+      return { home: String(existing.predicted_home_score), away: String(existing.predicted_away_score), comment: existing.comment || "" };
     }
-    return { home: "", away: "" };
+    return { home: "", away: "", comment: "" };
   };
 
-  const setDraft = (matchId: string, field: "home" | "away", value: string) => {
+  const setDraft = (matchId: string, field: "home" | "away" | "comment", value: string) => {
     const current = getDraft(matchId);
     setDrafts((prev) => ({ ...prev, [matchId]: { ...current, [field]: value } }));
   };
@@ -366,6 +368,19 @@ const Predictions = () => {
                       <span className="font-heading font-bold text-sport-green">
                         {m.home_score} × {m.away_score}
                       </span>
+                    </div>
+                  )}
+
+                  {/* Comment */}
+                  {!isLocked && (
+                    <div className="mt-3">
+                      <Input
+                        placeholder="Comentário opcional..."
+                        value={draft.comment}
+                        onChange={(e) => setDraft(m.id, "comment" as any, e.target.value)}
+                        className="text-sm"
+                        maxLength={200}
+                      />
                     </div>
                   )}
 
