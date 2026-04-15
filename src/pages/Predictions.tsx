@@ -174,7 +174,7 @@ const Predictions = () => {
     return { home: "", away: "", comment: "" };
   };
 
-  const setDraft = (matchId: string, field: "home" | "away", value: string) => {
+  const setDraft = (matchId: string, field: "home" | "away" | "comment", value: string) => {
     const current = getDraft(matchId);
     setDrafts((prev) => ({ ...prev, [matchId]: { ...current, [field]: value } }));
   };
@@ -368,6 +368,19 @@ const Predictions = () => {
                       <span className="font-heading font-bold text-sport-green">
                         {m.home_score} × {m.away_score}
                       </span>
+                    </div>
+                  )}
+
+                  {/* Comment */}
+                  {!isLocked && (
+                    <div className="mt-3">
+                      <Input
+                        placeholder="Comentário opcional..."
+                        value={draft.comment}
+                        onChange={(e) => setDraft(m.id, "comment" as any, e.target.value)}
+                        className="text-sm"
+                        maxLength={200}
+                      />
                     </div>
                   )}
 
