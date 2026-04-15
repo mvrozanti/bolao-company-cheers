@@ -1,5 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useBranding } from "@/contexts/BrandingContext";
 import {
   LayoutDashboard, Users, Trophy, Calendar, Target, Settings, Palette, Shield, LogOut, Award
 } from "lucide-react";
@@ -7,6 +8,7 @@ import {
 const AppSidebar = () => {
   const location = useLocation();
   const { profile, signOut } = useAuth();
+  const branding = useBranding();
 
   const isAdminGlobal = profile.role === "admin_global";
   const isAdminCompany = profile.role === "admin_company" || isAdminGlobal;
@@ -26,12 +28,16 @@ const AppSidebar = () => {
     <aside className="hidden lg:flex flex-col w-64 min-h-screen gradient-hero text-sidebar-foreground">
       <div className="p-6 border-b border-sidebar-border">
         <Link to="/dashboard" className="flex items-center gap-3">
-          <div className="gradient-gold rounded-xl p-2">
-            <Trophy className="h-6 w-6 text-sidebar-primary-foreground" />
-          </div>
+          {branding.logoUrl ? (
+            <img src={branding.logoUrl} alt="Logo" className="h-10 w-10 object-contain rounded-xl bg-white/10 p-1" />
+          ) : (
+            <div className="gradient-gold rounded-xl p-2">
+              <Trophy className="h-6 w-6 text-sidebar-primary-foreground" />
+            </div>
+          )}
           <div>
             <h2 className="font-heading font-bold text-lg leading-tight">
-              {profile.companyName || "Bolão Copa"}
+              {branding.companyName}
             </h2>
             <p className="text-xs opacity-70">
               {profile.role === "admin_global" ? "Admin Global" : "Corporativo"}

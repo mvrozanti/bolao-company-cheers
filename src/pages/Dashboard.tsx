@@ -1,5 +1,6 @@
 import { Users, Target, Trophy, Calendar, AlertCircle } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useBranding } from "@/contexts/BrandingContext";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import PageHeader from "@/components/PageHeader";
@@ -10,6 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const Dashboard = () => {
   const { profile } = useAuth();
+  const branding = useBranding();
 
   const { data: participantCount = 0 } = useQuery({
     queryKey: ["participants-count", profile.companyId],
@@ -63,9 +65,23 @@ const Dashboard = () => {
 
   return (
     <div className="animate-fade-in">
+      {/* Banner */}
+      {branding.bannerUrl && (
+        <div className="rounded-xl overflow-hidden mb-6 h-32 md:h-40">
+          <img src={branding.bannerUrl} alt="Banner" className="w-full h-full object-cover" />
+        </div>
+      )}
+
+      {/* Welcome message */}
+      {branding.welcomeMessage && (
+        <div className="rounded-lg p-4 mb-6 border" style={{ backgroundColor: `${branding.primaryColor}08` }}>
+          <p className="text-sm">{branding.welcomeMessage}</p>
+        </div>
+      )}
+
       <PageHeader
         title="Dashboard"
-        description={profile.companyName ? `Bolão de ${profile.companyName}` : "Visão geral do sistema"}
+        description={branding.companyName ? `Bolão de ${branding.companyName}` : "Visão geral do sistema"}
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">

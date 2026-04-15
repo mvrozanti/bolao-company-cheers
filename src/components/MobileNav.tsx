@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useBranding } from "@/contexts/BrandingContext";
 import { Menu, X, Trophy, LayoutDashboard, Users, Target, Calendar, Award, Palette, Shield, LogOut, Settings } from "lucide-react";
 
 const MobileNav = () => {
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const { profile, signOut } = useAuth();
+  const branding = useBranding();
 
   const isAdminGlobal = profile.role === "admin_global";
   const isAdminCompany = profile.role === "admin_company" || isAdminGlobal;
@@ -27,11 +29,15 @@ const MobileNav = () => {
     <div className="lg:hidden">
       <div className="gradient-hero flex items-center justify-between px-4 py-3">
         <Link to="/dashboard" className="flex items-center gap-2">
-          <div className="gradient-gold rounded-lg p-1.5">
-            <Trophy className="h-5 w-5 text-secondary-foreground" />
-          </div>
+          {branding.logoUrl ? (
+            <img src={branding.logoUrl} alt="Logo" className="h-8 w-8 object-contain rounded-lg bg-white/10 p-0.5" />
+          ) : (
+            <div className="gradient-gold rounded-lg p-1.5">
+              <Trophy className="h-5 w-5 text-secondary-foreground" />
+            </div>
+          )}
           <span className="font-heading font-bold text-primary-foreground">
-            {profile.companyName || "Bolão Copa"}
+            {branding.companyName}
           </span>
         </Link>
         <button onClick={() => setOpen(!open)} className="text-primary-foreground p-1">
