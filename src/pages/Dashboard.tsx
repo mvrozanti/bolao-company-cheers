@@ -1,4 +1,4 @@
-import { Users, Target, Trophy, Calendar, AlertCircle, MapPin } from "lucide-react";
+import { Users, Target, Trophy, Calendar, AlertCircle } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBranding } from "@/contexts/BrandingContext";
 import { useQuery } from "@tanstack/react-query";
@@ -9,6 +9,7 @@ import EmptyState from "@/components/EmptyState";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { MatchTeams } from "@/components/MatchTeams";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
