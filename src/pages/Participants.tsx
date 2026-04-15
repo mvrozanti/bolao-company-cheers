@@ -41,6 +41,8 @@ interface ParticipantRow {
   user_id: string | null;
 }
 
+const PAGE_SIZE = 50;
+
 const Participants = () => {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
@@ -48,51 +50,77 @@ const Participants = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const [form, setForm] = useState({ name: "", email: "", department: "", password: "", autoPassword: true });
   const [visiblePasswords, setVisiblePasswords] = useState<Set<string>>(new Set());
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [importResults, setImportResults] = useState<any>(null);
   const [importLoading, setImportLoading] = useState(false);
+  const [page, setPage] = useState(0);
+
+  // Debounce search
+  const searchTimerRef = useState<ReturnType<typeof setTimeout> | null>(null);
+  const handleSearchChange = (value: string) => {
+    setSearch(value);
+    if (searchTimerRef[0]) clearTimeout(searchTimerRef[0]);
+    searchTimerRef[0] = setTimeout(() => {
+      setDebouncedSearch(value);
+      setPage(0);
+    }, 300);
+  };
 
   const resetForm = () => {
     setForm({ name: "", email: "", department: "", password: "", autoPassword: true });
     setEditingId(null);
   };
 
-  // ── Queries ──────────────────────────────────────────────
-
-  const { data: participants = [], isLoading } = useQuery({
-    queryKey: ["participants", profile.companyId],
+  // ── Counts query (lightweight) ──────────────────────────
+  const { data: counts = { total: 0, active: 0, inactive: 0 } } = useQuery({
+    queryKey: ["participants-counts", profile.companyId],
     queryFn: async () => {
-      if (!profile.companyId) return [];
-      const { data, error } = await supabase
-        .from("participants")
-        .select("*")
-        .eq("company_id", profile.companyId)
-        .order("name", { ascending: true });
-      if (error) throw error;
-      return data as ParticipantRow[];
+      if (!profile.companyId) return { total: 0, active: 0, inactive: 0 };
+      const [totalRes, activeRes] = await Promise.all([
+        supabase.from("participants").select("*", { count: "exact", head: true }).eq("company_id", profile.companyId),
+        supabase.from("participants").select("*", { count: "exact", head: true }).eq("company_id", profile.companyId).eq("active", true),
+      ]);
+      const total = totalRes.count || 0;
+      const active = activeRes.count || 0;
+      return { total, active, inactive: total - active };
     },
     enabled: !!profile.companyId,
   });
 
-  // ── Derived ──────────────────────────────────────────────
+  // ── Paginated query ─────────────────────────────────────
+  const { data: participantsPage, isLoading } = useQuery({
+    queryKey: ["participants", profile.companyId, debouncedSearch, statusFilter, page],
+    queryFn: async () => {
+      if (!profile.companyId) return { data: [] as ParticipantRow[], count: 0 };
+      let query = supabase
+        .from("participants")
+        .select("*", { count: "exact" })
+        .eq("company_id", profile.companyId)
+        .order("name", { ascending: true })
+        .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
 
-  const activeCount = participants.filter((p) => p.active).length;
-  const inactiveCount = participants.filter((p) => !p.active).length;
+      if (statusFilter === "active") query = query.eq("active", true);
+      if (statusFilter === "inactive") query = query.eq("active", false);
+      if (debouncedSearch) {
+        query = query.or(`name.ilike.%${debouncedSearch}%,email.ilike.%${debouncedSearch}%`);
+      }
 
-  const filtered = participants.filter((p) => {
-    const matchesSearch =
-      !search ||
-      p.name.toLowerCase().includes(search.toLowerCase()) ||
-      p.email.toLowerCase().includes(search.toLowerCase());
-    const matchesStatus =
-      statusFilter === "all" ||
-      (statusFilter === "active" && p.active) ||
-      (statusFilter === "inactive" && !p.active);
-    return matchesSearch && matchesStatus;
+      const { data, error, count } = await query;
+      if (error) throw error;
+      return { data: (data || []) as ParticipantRow[], count: count || 0 };
+    },
+    enabled: !!profile.companyId,
   });
+
+  const participants = participantsPage?.data || [];
+  const totalFiltered = participantsPage?.count || 0;
+  const totalPages = Math.ceil(totalFiltered / PAGE_SIZE);
+  const activeCount = counts.active;
+  const inactiveCount = counts.inactive;
 
   // ── Mutations ────────────────────────────────────────────
 
@@ -276,19 +304,29 @@ const Participants = () => {
 
   // ── Export ───────────────────────────────────────────────
 
-  const exportParticipants = () => {
-    if (participants.length === 0) {
+  const exportParticipants = async () => {
+    if (counts.total === 0) {
       toast.error("Nenhum participante para exportar.");
       return;
     }
-    const data = participants.map((p) => ({
+    // Fetch all participants for export (not paginated)
+    const { data: allParticipants, error } = await supabase
+      .from("participants")
+      .select("*")
+      .eq("company_id", profile.companyId!)
+      .order("name", { ascending: true });
+    if (error || !allParticipants) {
+      toast.error("Erro ao buscar participantes para exportar.");
+      return;
+    }
+    const exportData = allParticipants.map((p) => ({
       Nome: p.name,
       "E-mail": p.email,
       "Setor/Cargo": p.department || "",
       "Senha Inicial": p.initial_password || "",
       Status: p.active ? "Ativo" : "Inativo",
     }));
-    const ws = XLSX.utils.json_to_sheet(data);
+    const ws = XLSX.utils.json_to_sheet(exportData);
     ws["!cols"] = [{ wch: 25 }, { wch: 30 }, { wch: 20 }, { wch: 20 }, { wch: 10 }];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Participantes");
@@ -350,7 +388,7 @@ const Participants = () => {
 
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <StatCard icon={Users} label="Total" value={participants.length} />
+        <StatCard icon={Users} label="Total" value={counts.total} />
         <StatCard icon={UserCheck} label="Ativos" value={activeCount} colorClass="bg-sport-green" />
         <StatCard icon={UserX} label="Inativos" value={inactiveCount} colorClass="bg-muted" />
       </div>
@@ -359,9 +397,9 @@ const Participants = () => {
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Buscar por nome ou e-mail..." className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input placeholder="Buscar por nome ou e-mail..." className="pl-9" value={search} onChange={(e) => handleSearchChange(e.target.value)} />
         </div>
-        <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as any)}>
+        <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v as any); setPage(0); }}>
           <SelectTrigger className="w-full sm:w-44"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos</SelectItem>
@@ -378,7 +416,7 @@ const Participants = () => {
             <div className="flex items-center justify-center py-16">
               <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
             </div>
-          ) : filtered.length === 0 && participants.length === 0 ? (
+          ) : participants.length === 0 && counts.total === 0 ? (
             <EmptyState
               icon={Users}
               title="Nenhum participante cadastrado"
@@ -395,7 +433,7 @@ const Participants = () => {
                 </div>
               }
             />
-          ) : filtered.length === 0 ? (
+          ) : participants.length === 0 ? (
             <EmptyState icon={Search} title="Nenhum resultado encontrado" description="Tente ajustar o filtro ou o termo de busca." />
           ) : (
             <div className="overflow-x-auto">
@@ -411,7 +449,7 @@ const Participants = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filtered.map((p) => (
+                  {participants.map((p) => (
                     <TableRow key={p.id} className={!p.active ? "opacity-60" : ""}>
                       <TableCell className="font-medium">{p.name}</TableCell>
                       <TableCell className="text-sm">{p.email}</TableCell>
@@ -491,6 +529,20 @@ const Participants = () => {
           )}
         </CardContent>
       </Card>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between mt-4">
+          <p className="text-sm text-muted-foreground">
+            Mostrando {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, totalFiltered)} de {totalFiltered}
+          </p>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Anterior</Button>
+            <span className="text-sm text-muted-foreground">Página {page + 1} de {totalPages}</span>
+            <Button variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => setPage(p => p + 1)}>Próxima</Button>
+          </div>
+        </div>
+      )}
 
       {/* Dialog – Create / Edit */}
       <Dialog open={dialogOpen} onOpenChange={(v) => { setDialogOpen(v); if (!v) resetForm(); }}>
