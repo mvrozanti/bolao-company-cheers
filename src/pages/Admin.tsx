@@ -1,4 +1,4 @@
-import { Shield, Building2, Users, Calendar, Plus, Copy, Eye, EyeOff } from "lucide-react";
+import { Shield, Building2, Users, Calendar, Plus, Copy, Eye, EyeOff, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import AdminMatchesManager from "@/components/AdminMatchesManager";
 import { toast } from "sonner";
 
@@ -58,6 +59,28 @@ const Admin = () => {
     setAdminName("");
     setAdminEmail("");
   };
+  // Delete company
+  const [deleteCompany, setDeleteCompany] = useState<{ id: string; name: string } | null>(null);
+
+  const removeCompany = useMutation({
+    mutationFn: async (id: string) => {
+      // Delete related data first
+      await supabase.from("company_branding").delete().eq("company_id", id);
+      await supabase.from("scoring_rules").delete().eq("company_id", id);
+      await supabase.from("rankings_cache").delete().eq("company_id", id);
+      await supabase.from("predictions").delete().eq("company_id", id);
+      await supabase.from("participants").delete().eq("company_id", id);
+      await supabase.from("company_users").delete().eq("company_id", id);
+      await supabase.from("audit_logs").delete().eq("company_id", id);
+      const { error } = await supabase.from("companies").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-companies"] });
+      toast.success("Empresa excluída!");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
 
   const addCompany = useMutation({
     mutationFn: async () => {
@@ -158,6 +181,7 @@ const Admin = () => {
                         <TableHead>Slug</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead>Criada em</TableHead>
+                        <TableHead className="text-right w-16">Ações</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -167,6 +191,16 @@ const Admin = () => {
                           <TableCell className="text-sm font-mono">{c.slug}</TableCell>
                           <TableCell><Badge variant={c.status === "active" ? "default" : "secondary"}>{c.status}</Badge></TableCell>
                           <TableCell className="text-sm">{new Date(c.created_at).toLocaleDateString("pt-BR")}</TableCell>
+                          <TableCell className="text-right">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="text-destructive hover:text-destructive"
+                              onClick={() => setDeleteCompany({ id: c.id, name: c.name })}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -265,6 +299,27 @@ const Admin = () => {
           </Dialog>
         </TabsContent>
       </Tabs>
+
+      {/* Delete Company Confirmation */}
+      <AlertDialog open={!!deleteCompany} onOpenChange={(open) => !open && setDeleteCompany(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir empresa</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir <strong>{deleteCompany?.name}</strong>? Todos os dados relacionados (participantes, palpites, rankings) serão removidos permanentemente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => { if (deleteCompany) { removeCompany.mutate(deleteCompany.id); setDeleteCompany(null); } }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

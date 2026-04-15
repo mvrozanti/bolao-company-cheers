@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Edit, Calendar, Clock, MapPin, Trophy as TrophyIcon } from "lucide-react";
+import { Plus, Edit, Calendar, Clock, MapPin, Trophy as TrophyIcon, Trash2 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import EmptyState from "@/components/EmptyState";
 import { toast } from "sonner";
 
@@ -203,6 +204,48 @@ const AdminMatchesManager = () => {
     onError: (e: any) => toast.error(e.message),
   });
 
+  // ── Delete state ──
+  const [deleteTarget, setDeleteTarget] = useState<{ type: "round" | "match"; id: string; label: string } | null>(null);
+
+  const deleteRound = useMutation({
+    mutationFn: async (id: string) => {
+      // Check if there are matches in this round
+      const { data: roundMatches } = await supabase.from("matches").select("id").eq("round_id", id).limit(1);
+      if (roundMatches && roundMatches.length > 0) {
+        throw new Error("Não é possível excluir rodada com partidas vinculadas. Exclua as partidas primeiro.");
+      }
+      const { error } = await supabase.from("rounds").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["rounds"] });
+      toast.success("Rodada excluída!");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const deleteMatch = useMutation({
+    mutationFn: async (id: string) => {
+      // Delete related predictions first
+      await supabase.from("predictions").delete().eq("match_id", id);
+      const { error } = await supabase.from("matches").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-matches"] });
+      queryClient.invalidateQueries({ queryKey: ["all-matches"] });
+      toast.success("Partida excluída!");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    if (deleteTarget.type === "round") deleteRound.mutate(deleteTarget.id);
+    else deleteMatch.mutate(deleteTarget.id);
+    setDeleteTarget(null);
+  };
+
   const resetMatchForm = () => {
     setEditingMatchId(null);
     setMatchForm({ home_team: "", away_team: "", match_datetime: "", stadium: "", city: "", round_id: "", status: "scheduled" });
@@ -262,6 +305,7 @@ const AdminMatchesManager = () => {
                     <TableHead className="w-16">Ordem</TableHead>
                     <TableHead>Nome</TableHead>
                     <TableHead>Fase</TableHead>
+                    <TableHead className="text-right w-16">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -271,6 +315,16 @@ const AdminMatchesManager = () => {
                       <TableCell className="font-medium">{r.name}</TableCell>
                       <TableCell>
                         <Badge variant="secondary">{r.phase}</Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="text-destructive hover:text-destructive"
+                          onClick={() => setDeleteTarget({ type: "round", id: r.id, label: r.name })}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -364,6 +418,15 @@ const AdminMatchesManager = () => {
                             className="text-sport-green"
                           >
                             <TrophyIcon className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-destructive hover:text-destructive"
+                            onClick={() => setDeleteTarget({ type: "match", id: m.id, label: `${m.home_team} vs ${m.away_team}` })}
+                            title="Excluir"
+                          >
+                            <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
                       </TableCell>
@@ -574,6 +637,23 @@ const AdminMatchesManager = () => {
           )}
         </DialogContent>
       </Dialog>
+      {/* ── Delete Confirmation ── */}
+      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir <strong>{deleteTarget?.label}</strong>? Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 };
