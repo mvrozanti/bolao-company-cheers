@@ -41,6 +41,8 @@ interface ParticipantRow {
   user_id: string | null;
 }
 
+const PAGE_SIZE = 50;
+
 const Participants = () => {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
@@ -48,51 +50,77 @@ const Participants = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const [form, setForm] = useState({ name: "", email: "", department: "", password: "", autoPassword: true });
   const [visiblePasswords, setVisiblePasswords] = useState<Set<string>>(new Set());
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [importResults, setImportResults] = useState<any>(null);
   const [importLoading, setImportLoading] = useState(false);
+  const [page, setPage] = useState(0);
+
+  // Debounce search
+  const searchTimerRef = useState<ReturnType<typeof setTimeout> | null>(null);
+  const handleSearchChange = (value: string) => {
+    setSearch(value);
+    if (searchTimerRef[0]) clearTimeout(searchTimerRef[0]);
+    searchTimerRef[0] = setTimeout(() => {
+      setDebouncedSearch(value);
+      setPage(0);
+    }, 300);
+  };
 
   const resetForm = () => {
     setForm({ name: "", email: "", department: "", password: "", autoPassword: true });
     setEditingId(null);
   };
 
-  // ── Queries ──────────────────────────────────────────────
-
-  const { data: participants = [], isLoading } = useQuery({
-    queryKey: ["participants", profile.companyId],
+  // ── Counts query (lightweight) ──────────────────────────
+  const { data: counts = { total: 0, active: 0, inactive: 0 } } = useQuery({
+    queryKey: ["participants-counts", profile.companyId],
     queryFn: async () => {
-      if (!profile.companyId) return [];
-      const { data, error } = await supabase
-        .from("participants")
-        .select("*")
-        .eq("company_id", profile.companyId)
-        .order("name", { ascending: true });
-      if (error) throw error;
-      return data as ParticipantRow[];
+      if (!profile.companyId) return { total: 0, active: 0, inactive: 0 };
+      const [totalRes, activeRes] = await Promise.all([
+        supabase.from("participants").select("*", { count: "exact", head: true }).eq("company_id", profile.companyId),
+        supabase.from("participants").select("*", { count: "exact", head: true }).eq("company_id", profile.companyId).eq("active", true),
+      ]);
+      const total = totalRes.count || 0;
+      const active = activeRes.count || 0;
+      return { total, active, inactive: total - active };
     },
     enabled: !!profile.companyId,
   });
 
-  // ── Derived ──────────────────────────────────────────────
+  // ── Paginated query ─────────────────────────────────────
+  const { data: participantsPage, isLoading } = useQuery({
+    queryKey: ["participants", profile.companyId, debouncedSearch, statusFilter, page],
+    queryFn: async () => {
+      if (!profile.companyId) return { data: [] as ParticipantRow[], count: 0 };
+      let query = supabase
+        .from("participants")
+        .select("*", { count: "exact" })
+        .eq("company_id", profile.companyId)
+        .order("name", { ascending: true })
+        .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
 
-  const activeCount = participants.filter((p) => p.active).length;
-  const inactiveCount = participants.filter((p) => !p.active).length;
+      if (statusFilter === "active") query = query.eq("active", true);
+      if (statusFilter === "inactive") query = query.eq("active", false);
+      if (debouncedSearch) {
+        query = query.or(`name.ilike.%${debouncedSearch}%,email.ilike.%${debouncedSearch}%`);
+      }
 
-  const filtered = participants.filter((p) => {
-    const matchesSearch =
-      !search ||
-      p.name.toLowerCase().includes(search.toLowerCase()) ||
-      p.email.toLowerCase().includes(search.toLowerCase());
-    const matchesStatus =
-      statusFilter === "all" ||
-      (statusFilter === "active" && p.active) ||
-      (statusFilter === "inactive" && !p.active);
-    return matchesSearch && matchesStatus;
+      const { data, error, count } = await query;
+      if (error) throw error;
+      return { data: (data || []) as ParticipantRow[], count: count || 0 };
+    },
+    enabled: !!profile.companyId,
   });
+
+  const participants = participantsPage?.data || [];
+  const totalFiltered = participantsPage?.count || 0;
+  const totalPages = Math.ceil(totalFiltered / PAGE_SIZE);
+  const activeCount = counts.active;
+  const inactiveCount = counts.inactive;
 
   // ── Mutations ────────────────────────────────────────────
 
