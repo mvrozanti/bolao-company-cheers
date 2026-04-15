@@ -18,8 +18,37 @@ const Predictions = () => {
   const { profile, user } = useAuth();
   const queryClient = useQueryClient();
   const [drafts, setDrafts] = useState<Record<string, PredictionDraft>>({});
-  const [phaseFilter, setPhaseFilter] = useState("all");
+  const [roundFilter, setRoundFilter] = useState<string>("current");
   const [statusFilter, setStatusFilter] = useState("open");
+
+  // Load rounds to populate filter and detect current round
+  const { data: rounds = [] } = useQuery({
+    queryKey: ["rounds-for-predictions"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("rounds").select("*").order("order_index");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Determine the "current" round: the one with matches closest to now that aren't all finished
+  const { data: currentRoundId } = useQuery({
+    queryKey: ["current-round-id"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("matches")
+        .select("round_id")
+        .neq("status", "finished")
+        .neq("status", "cancelled")
+        .order("match_datetime", { ascending: true })
+        .limit(1);
+      if (error) throw error;
+      return data?.[0]?.round_id || null;
+    },
+  });
+
+  // Resolve which round_id to actually query
+  const activeRoundId = roundFilter === "current" ? currentRoundId : roundFilter === "all" ? null : roundFilter;
 
   const { data: participant } = useQuery({
     queryKey: ["my-participant", profile.companyId, user?.id],
@@ -39,12 +68,22 @@ const Predictions = () => {
   });
 
   const { data: matches = [], isLoading: loadingMatches } = useQuery({
-    queryKey: ["matches-for-predictions"],
+    queryKey: ["matches-for-predictions", activeRoundId, roundFilter],
     queryFn: async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from("matches")
         .select("*, rounds(name, phase)")
         .order("match_datetime", { ascending: true });
+
+      if (activeRoundId) {
+        query = query.eq("round_id", activeRoundId);
+      }
+      // If "current" but no active round found, show all upcoming
+      if (roundFilter === "current" && !currentRoundId) {
+        query = query.neq("status", "cancelled");
+      }
+
+      const { data, error } = await query;
       if (error) throw error;
       return data;
     },
