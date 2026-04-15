@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Trophy } from "lucide-react";
+import { Trophy, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +12,7 @@ const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [showForgotMsg, setShowForgotMsg] = useState(false);
   const { signIn, profile } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -32,11 +33,8 @@ const Login = () => {
       });
       return;
     }
-
-    // Role-based redirect handled in useEffect below
   };
 
-  // Redirect after profile loads
   const { user, loading } = useAuth();
   
   if (user && !loading && profile.role) {
@@ -90,10 +88,24 @@ const Login = () => {
             >
               {isLoading ? "Entrando..." : "Entrar"}
             </Button>
+
+            {showForgotMsg && (
+              <div className="flex items-start gap-3 rounded-lg border border-border bg-muted/50 p-3 animate-fade-in">
+                <Info className="h-5 w-5 text-primary mt-0.5 shrink-0" />
+                <p className="text-sm text-muted-foreground">
+                  Entre em contato com o <span className="font-medium text-foreground">RH da sua empresa</span> para solicitar uma nova senha.
+                </p>
+              </div>
+            )}
+
             <div className="flex justify-between text-sm">
-              <Link to="/forgot-password" className="text-primary hover:underline">
+              <button
+                type="button"
+                onClick={() => setShowForgotMsg((v) => !v)}
+                className="text-primary hover:underline"
+              >
                 Esqueceu a senha?
-              </Link>
+              </button>
               <Link to="/" className="text-muted-foreground hover:underline">
                 ← Voltar
               </Link>
