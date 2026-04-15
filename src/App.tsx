@@ -47,15 +47,25 @@ const App = () => (
 
             <Route element={<AuthenticatedLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/participants" element={<Participants />} />
               <Route path="/predictions" element={<Predictions />} />
               <Route path="/ranking" element={<Ranking />} />
               <Route path="/matches" element={<Matches />} />
               <Route path="/rules" element={<Rules />} />
-              <Route path="/scoring" element={<Scoring />} />
-              <Route path="/branding" element={<Branding />} />
-              <Route path="/settings" element={<CompanySettings />} />
               <Route path="/my-account" element={<MyAccount />} />
+              {/* Admin company routes */}
+              <Route path="/participants" element={
+                <ProtectedRoute adminOnly><Participants /></ProtectedRoute>
+              } />
+              <Route path="/scoring" element={
+                <ProtectedRoute adminOnly><Scoring /></ProtectedRoute>
+              } />
+              <Route path="/branding" element={
+                <ProtectedRoute adminOnly><Branding /></ProtectedRoute>
+              } />
+              <Route path="/settings" element={
+                <ProtectedRoute adminOnly><CompanySettings /></ProtectedRoute>
+              } />
+              {/* Admin global only */}
               <Route path="/admin" element={
                 <ProtectedRoute requiredRole="admin_global"><Admin /></ProtectedRoute>
               } />

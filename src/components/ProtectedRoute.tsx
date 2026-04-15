@@ -4,9 +4,11 @@ import { useAuth } from "@/contexts/AuthContext";
 interface ProtectedRouteProps {
   children?: React.ReactNode;
   requiredRole?: "admin_global" | "admin_company" | "member";
+  /** Accepts admin_company OR admin_global */
+  adminOnly?: boolean;
 }
 
-const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
+const ProtectedRoute = ({ children, requiredRole, adminOnly }: ProtectedRouteProps) => {
   const { user, loading, profile } = useAuth();
   const location = useLocation();
 
@@ -26,7 +28,10 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
     return <Navigate to="/dashboard" replace />;
   }
 
-  // If used as layout wrapper (no children), render Outlet
+  if (adminOnly && profile.role !== "admin_company" && profile.role !== "admin_global") {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   return <>{children || <Outlet />}</>;
 };
 
