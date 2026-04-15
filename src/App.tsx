@@ -17,6 +17,7 @@ import Predictions from "./pages/Predictions";
 import Ranking from "./pages/Ranking";
 import Matches from "./pages/Matches";
 import Scoring from "./pages/Scoring";
+import Rules from "./pages/Rules";
 import Branding from "./pages/Branding";
 import Admin from "./pages/Admin";
 import CompanySettings from "./pages/CompanySettings";
@@ -49,6 +50,7 @@ const App = () => (
               <Route path="/predictions" element={<Predictions />} />
               <Route path="/ranking" element={<Ranking />} />
               <Route path="/matches" element={<Matches />} />
+              <Route path="/rules" element={<Rules />} />
               <Route path="/scoring" element={<Scoring />} />
               <Route path="/branding" element={<Branding />} />
               <Route path="/settings" element={<CompanySettings />} />
