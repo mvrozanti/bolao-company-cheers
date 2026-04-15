@@ -181,6 +181,7 @@ const Admin = () => {
                         <TableHead>Slug</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead>Criada em</TableHead>
+                        <TableHead className="text-right w-16">Ações</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -190,6 +191,16 @@ const Admin = () => {
                           <TableCell className="text-sm font-mono">{c.slug}</TableCell>
                           <TableCell><Badge variant={c.status === "active" ? "default" : "secondary"}>{c.status}</Badge></TableCell>
                           <TableCell className="text-sm">{new Date(c.created_at).toLocaleDateString("pt-BR")}</TableCell>
+                          <TableCell className="text-right">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="text-destructive hover:text-destructive"
+                              onClick={() => setDeleteCompany({ id: c.id, name: c.name })}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
