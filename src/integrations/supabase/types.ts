@@ -374,6 +374,7 @@ export type Database = {
           id: string
           participant_id: string
           position: number
+          previous_position: number | null
           round_id: string | null
           total_points: number
           updated_at: string
@@ -384,6 +385,7 @@ export type Database = {
           id?: string
           participant_id: string
           position?: number
+          previous_position?: number | null
           round_id?: string | null
           total_points?: number
           updated_at?: string
@@ -394,6 +396,7 @@ export type Database = {
           id?: string
           participant_id?: string
           position?: number
+          previous_position?: number | null
           round_id?: string | null
           total_points?: number
           updated_at?: string

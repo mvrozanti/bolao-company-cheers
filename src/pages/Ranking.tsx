@@ -32,6 +32,14 @@ const PodiumSlot = ({ position, name, points }: { position: number; name?: strin
   );
 };
 
+const PositionChange = ({ current, previous }: { current: number; previous: number | null }) => {
+  if (previous === null || previous === undefined) return null;
+  const diff = previous - current;
+  if (diff > 0) return <span className="text-sport-green text-xs font-medium ml-1">▲ {diff}</span>;
+  if (diff < 0) return <span className="text-destructive text-xs font-medium ml-1">▼ {Math.abs(diff)}</span>;
+  return <span className="text-muted-foreground text-xs ml-1">— 0</span>;
+};
+
 const Ranking = () => {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
@@ -154,8 +162,10 @@ const Ranking = () => {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-16">#</TableHead>
-                    <TableHead>Participante</TableHead>
-                    <TableHead className="hidden sm:table-cell">Setor</TableHead>
+                     <TableHead>Participante</TableHead>
+                     <TableHead className="hidden sm:table-cell">Setor</TableHead>
+                     <TableHead className="text-center">Pontos</TableHead>
+                     <TableHead className="text-center">Placares exatos</TableHead>
                     <TableHead className="text-center">Pontos</TableHead>
                     <TableHead className="text-center">Placares exatos</TableHead>
                   </TableRow>
@@ -172,7 +182,10 @@ const Ranking = () => {
                             <span className="font-bold text-muted-foreground">{r.position}º</span>
                           )}
                         </TableCell>
-                        <TableCell className="font-heading font-semibold">{(r.participants as any)?.name}</TableCell>
+                        <TableCell className="font-heading font-semibold">
+                          {(r.participants as any)?.name}
+                          <PositionChange current={r.position} previous={r.previous_position} />
+                        </TableCell>
                         <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">
                           {(r.participants as any)?.department || "—"}
                         </TableCell>

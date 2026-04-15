@@ -144,6 +144,12 @@ const Dashboard = () => {
                     </span>
                     <span className="flex-1 text-sm font-medium truncate">
                       {entry.participants?.name || "—"}
+                      {entry.previous_position != null && (() => {
+                        const diff = entry.previous_position - entry.position;
+                        if (diff > 0) return <span className="text-sport-green text-xs font-medium ml-1">▲ {diff}</span>;
+                        if (diff < 0) return <span className="text-destructive text-xs font-medium ml-1">▼ {Math.abs(diff)}</span>;
+                        return null;
+                      })()}
                     </span>
                     <span className="text-sm font-bold">{entry.total_points} pts</span>
                   </div>
