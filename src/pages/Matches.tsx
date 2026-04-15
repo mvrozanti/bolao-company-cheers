@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import PageHeader from "@/components/PageHeader";
 import EmptyState from "@/components/EmptyState";
 import { Card, CardContent } from "@/components/ui/card";
+import TournamentBracket from "@/components/bracket/TournamentBracket";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -146,6 +147,9 @@ const Matches = () => {
   return (
     <div className="animate-fade-in">
       <PageHeader title="Tabela da Copa" description="Acompanhe todas as partidas e resultados" />
+
+      {/* Tournament Bracket at the top */}
+      <TournamentBracket />
 
       {matches.length > 0 && (
         <div className="flex flex-wrap gap-3 mb-6">
