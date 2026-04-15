@@ -1,5 +1,6 @@
 import { Calendar, Search, Trophy, MapPin, Clock } from "lucide-react";
 import { useState } from "react";
+import { formatMatchTime, formatMatchDate, formatMatchDateTime } from "@/lib/timezone";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import PageHeader from "@/components/PageHeader";
@@ -61,7 +62,7 @@ const MatchCard = ({ match }: { match: any }) => {
           <div className="flex items-center justify-center gap-1 mt-3 text-muted-foreground">
             <Clock className="h-3.5 w-3.5" />
             <span className="text-sm font-medium">
-              {new Date(match.match_datetime).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+              {formatMatchTime(match.match_datetime)}
             </span>
           </div>
         )}
@@ -70,9 +71,7 @@ const MatchCard = ({ match }: { match: any }) => {
         <div className="flex items-center justify-between mt-3 text-xs text-muted-foreground">
           <div className="flex items-center gap-1">
             <Calendar className="h-3 w-3" />
-            {new Date(match.match_datetime).toLocaleDateString("pt-BR", {
-              day: "2-digit", month: "short", year: "numeric",
-            })}
+            {formatMatchDate(match.match_datetime, { day: "2-digit", month: "short", year: "numeric" })}
           </div>
           {match.stadium && (
             <div className="flex items-center gap-1">
@@ -84,9 +83,7 @@ const MatchCard = ({ match }: { match: any }) => {
 
         {match.admin_updated_at && (
           <p className="text-[10px] text-muted-foreground mt-2 text-right">
-            Resultado atualizado em {new Date(match.admin_updated_at).toLocaleDateString("pt-BR", {
-              day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
-            })}
+            Resultado atualizado em {formatMatchDateTime(match.admin_updated_at)}
           </p>
         )}
       </CardContent>
