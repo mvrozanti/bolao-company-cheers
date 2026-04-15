@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   Users, Plus, Search, UserCheck, UserX, Edit, ToggleLeft, ToggleRight,
   FileSpreadsheet, AlertCircle, Eye, EyeOff, Copy, RefreshCw, Download, Upload,
+  Trash2,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";

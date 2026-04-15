@@ -234,6 +234,44 @@ Deno.serve(async (req) => {
       return json({ success: true, password: newPassword });
     }
 
+    // ── DELETE participant ──
+    if (action === "delete") {
+      const { participantId } = body;
+      if (!participantId) return json({ error: "ID do participante obrigatório" }, 400);
+
+      const { data: participant } = await admin
+        .from("participants")
+        .select("user_id, company_id")
+        .eq("id", participantId)
+        .single();
+      if (!participant) return json({ error: "Participante não encontrado" }, 404);
+
+      if (cu?.company_id && participant.company_id !== cu.company_id) {
+        return json({ error: "Acesso negado" }, 403);
+      }
+
+      // Delete predictions, rankings, participant
+      await admin.from("predictions").delete().eq("participant_id", participantId);
+      await admin.from("rankings_cache").delete().eq("participant_id", participantId);
+      await admin.from("participants").delete().eq("id", participantId);
+
+      // Remove company_users and user_roles if no other participant links
+      if (participant.user_id) {
+        const { data: otherLinks } = await admin
+          .from("participants")
+          .select("id")
+          .eq("user_id", participant.user_id)
+          .limit(1);
+        if (!otherLinks || otherLinks.length === 0) {
+          await admin.from("company_users").delete().eq("user_id", participant.user_id).eq("company_id", participant.company_id);
+          // Keep auth user but remove member role
+          await admin.from("user_roles").delete().eq("user_id", participant.user_id).eq("role", "member");
+        }
+      }
+
+      return json({ success: true });
+    }
+
     return json({ error: "Ação inválida" }, 400);
   } catch (err: any) {
     return json({ error: err.message }, 500);
