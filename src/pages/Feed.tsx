@@ -23,7 +23,7 @@ const Feed = () => {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(0);
 
-  const { data: feedPages = [], isLoading, isFetchingNextPage } = useQuery({
+  const { data: feedPages = [], isLoading } = useQuery({
     queryKey: ["feed", profile.companyId, page],
     queryFn: async () => {
       if (!profile.companyId) return [];
