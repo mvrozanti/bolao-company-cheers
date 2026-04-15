@@ -378,7 +378,7 @@ const Participants = () => {
 
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <StatCard icon={Users} label="Total" value={participants.length} />
+        <StatCard icon={Users} label="Total" value={counts.total} />
         <StatCard icon={UserCheck} label="Ativos" value={activeCount} colorClass="bg-sport-green" />
         <StatCard icon={UserX} label="Inativos" value={inactiveCount} colorClass="bg-muted" />
       </div>
@@ -387,9 +387,9 @@ const Participants = () => {
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Buscar por nome ou e-mail..." className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input placeholder="Buscar por nome ou e-mail..." className="pl-9" value={search} onChange={(e) => handleSearchChange(e.target.value)} />
         </div>
-        <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as any)}>
+        <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v as any); setPage(0); }}>
           <SelectTrigger className="w-full sm:w-44"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos</SelectItem>
