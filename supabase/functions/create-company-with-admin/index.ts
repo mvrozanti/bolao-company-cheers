@@ -111,6 +111,7 @@ Deno.serve(async (req) => {
       email: adminEmail.trim().toLowerCase(),
       role: "admin_company",
       status: "active",
+      initial_password: userCreated ? tempPassword : null,
     });
 
     if (cuError) {
