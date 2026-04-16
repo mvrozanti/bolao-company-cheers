@@ -82,7 +82,11 @@ const Rules = () => {
 
   const tiebreakerLabels: Record<string, string> = {
     most_exact_scores: "Quem tiver mais placares exatos",
+    exact_scores: "Maior número de placares exatos",
     head_to_head: "Confronto direto entre os participantes",
+    earliest_submission: "Quem enviou o palpite primeiro",
+    total_goals_hits: "Maior número de acertos em total de gols",
+    wins_hits: "Maior número de acertos de vencedor",
   };
 
   return (
@@ -139,7 +143,7 @@ const Rules = () => {
         <CardContent>
           <p className="text-sm text-muted-foreground">
             Em caso de empate na pontuação, o critério utilizado é:{" "}
-            <strong>{tiebreakerLabels[scoringRules.tiebreaker_rule || "most_exact_scores"] || scoringRules.tiebreaker_rule}</strong>
+            <strong>{tiebreakerLabels[scoringRules.tiebreaker_rule || "most_exact_scores"] || "Critério definido pela administração"}</strong>
           </p>
         </CardContent>
       </Card>
