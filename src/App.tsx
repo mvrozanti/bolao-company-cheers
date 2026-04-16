@@ -37,55 +37,59 @@ const AuthenticatedLayout = () => (
 );
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <AuthProvider>
-          <Routes>
-            <Route path="/" element={<Landing />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path="/criar-liga" element={<CriarLiga />} />
+  <ErrorBoundary>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <AuthProvider>
+            <ErrorBoundary>
+              <Routes>
+                <Route path="/" element={<Landing />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/forgot-password" element={<ForgotPassword />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
+                <Route path="/criar-liga" element={<CriarLiga />} />
 
-            <Route element={<AuthenticatedLayout />}>
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/predictions" element={<Predictions />} />
-              <Route path="/feed" element={<Feed />} />
-              <Route path="/ranking" element={<Ranking />} />
-              <Route path="/matches" element={<Matches />} />
-              <Route path="/rules" element={<Rules />} />
-              <Route path="/my-account" element={<MyAccount />} />
-              {/* Admin company routes */}
-              <Route path="/participants" element={
-                <ProtectedRoute adminOnly><Participants /></ProtectedRoute>
-              } />
-              <Route path="/scoring" element={
-                <ProtectedRoute adminOnly><Scoring /></ProtectedRoute>
-              } />
-              <Route path="/ranking-history" element={
-                <ProtectedRoute adminOnly><RankingHistory /></ProtectedRoute>
-              } />
-              <Route path="/branding" element={
-                <ProtectedRoute adminOnly><Branding /></ProtectedRoute>
-              } />
-              <Route path="/settings" element={
-                <ProtectedRoute adminOnly><CompanySettings /></ProtectedRoute>
-              } />
-              {/* Admin global only */}
-              <Route path="/admin" element={
-                <ProtectedRoute requiredRole="admin_global"><Admin /></ProtectedRoute>
-              } />
-            </Route>
+                <Route element={<AuthenticatedLayout />}>
+                  <Route path="/dashboard" element={<Dashboard />} />
+                  <Route path="/predictions" element={<Predictions />} />
+                  <Route path="/feed" element={<Feed />} />
+                  <Route path="/ranking" element={<Ranking />} />
+                  <Route path="/matches" element={<Matches />} />
+                  <Route path="/rules" element={<Rules />} />
+                  <Route path="/my-account" element={<MyAccount />} />
+                  {/* Admin company routes */}
+                  <Route path="/participants" element={
+                    <ProtectedRoute adminOnly><Participants /></ProtectedRoute>
+                  } />
+                  <Route path="/scoring" element={
+                    <ProtectedRoute adminOnly><Scoring /></ProtectedRoute>
+                  } />
+                  <Route path="/ranking-history" element={
+                    <ProtectedRoute adminOnly><RankingHistory /></ProtectedRoute>
+                  } />
+                  <Route path="/branding" element={
+                    <ProtectedRoute adminOnly><Branding /></ProtectedRoute>
+                  } />
+                  <Route path="/settings" element={
+                    <ProtectedRoute adminOnly><CompanySettings /></ProtectedRoute>
+                  } />
+                  {/* Admin global only */}
+                  <Route path="/admin" element={
+                    <ProtectedRoute requiredRole="admin_global"><Admin /></ProtectedRoute>
+                  } />
+                </Route>
 
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </AuthProvider>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </ErrorBoundary>
+          </AuthProvider>
+        </BrowserRouter>
+      </TooltipProvider>
+    </QueryClientProvider>
+  </ErrorBoundary>
 );
 
 export default App;
