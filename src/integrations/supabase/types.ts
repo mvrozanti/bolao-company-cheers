@@ -126,6 +126,7 @@ export type Database = {
           created_at: string
           email: string
           id: string
+          initial_password: string | null
           name: string
           role: Database["public"]["Enums"]["app_role"]
           status: string
@@ -136,6 +137,7 @@ export type Database = {
           created_at?: string
           email: string
           id?: string
+          initial_password?: string | null
           name: string
           role?: Database["public"]["Enums"]["app_role"]
           status?: string
@@ -146,6 +148,7 @@ export type Database = {
           created_at?: string
           email?: string
           id?: string
+          initial_password?: string | null
           name?: string
           role?: Database["public"]["Enums"]["app_role"]
           status?: string

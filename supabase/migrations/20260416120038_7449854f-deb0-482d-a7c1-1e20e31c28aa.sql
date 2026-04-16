@@ -1,0 +1,1 @@
+ALTER TABLE public.company_users ADD COLUMN initial_password text;
