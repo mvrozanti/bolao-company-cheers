@@ -1,4 +1,4 @@
-import { Shield, Building2, Users, Calendar, Plus, Copy, Eye, EyeOff, Trash2 } from "lucide-react";
+import { Shield, Building2, Users, Calendar, Plus, Copy, Eye, EyeOff, Trash2, RefreshCw, UserCog } from "lucide-react";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,10 +34,26 @@ const Admin = () => {
   const [resultData, setResultData] = useState<{ message: string; tempPassword: string | null; userCreated: boolean } | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
+  // Admin details dialog
+  const [adminDetailCompanyId, setAdminDetailCompanyId] = useState<string | null>(null);
+  const [showAdminPasswords, setShowAdminPasswords] = useState<Record<string, boolean>>({});
+
   const { data: companies = [] } = useQuery({
     queryKey: ["admin-companies"],
     queryFn: async () => {
       const { data, error } = await supabase.from("companies").select("*").order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: companyAdmins = [] } = useQuery({
+    queryKey: ["admin-company-admins"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("company_users")
+        .select("id, company_id, name, email, role, initial_password")
+        .eq("role", "admin_company");
       if (error) throw error;
       return data;
     },
@@ -59,12 +75,12 @@ const Admin = () => {
     setAdminName("");
     setAdminEmail("");
   };
+
   // Delete company
   const [deleteCompany, setDeleteCompany] = useState<{ id: string; name: string } | null>(null);
 
   const removeCompany = useMutation({
     mutationFn: async (id: string) => {
-      // Delete related data first
       await supabase.from("company_branding").delete().eq("company_id", id);
       await supabase.from("scoring_rules").delete().eq("company_id", id);
       await supabase.from("rankings_cache").delete().eq("company_id", id);
@@ -77,6 +93,7 @@ const Admin = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-companies"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-company-admins"] });
       toast.success("Empresa excluída!");
     },
     onError: (e: any) => toast.error(e.message),
@@ -99,6 +116,7 @@ const Admin = () => {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["admin-companies"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-company-admins"] });
       setCompanyOpen(false);
       resetForm();
       setResultData({
@@ -111,6 +129,24 @@ const Admin = () => {
     },
     onError: (err: any) => toast.error(err.message),
   });
+
+  const resetAdminPassword = useMutation({
+    mutationFn: async (companyUserId: string) => {
+      const { data, error } = await supabase.functions.invoke("reset-company-admin-password", {
+        body: { companyUserId },
+      });
+      if (error) throw new Error(error.message);
+      if (data?.error) throw new Error(data.error);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-company-admins"] });
+      toast.success("Senha resetada com sucesso!");
+    },
+    onError: (err: any) => toast.error(err.message),
+  });
+
+  const [resetConfirm, setResetConfirm] = useState<{ id: string; name: string } | null>(null);
 
   const handleSlugGenerate = (name: string) => {
     setCompanyName(name);
@@ -127,6 +163,17 @@ const Admin = () => {
     navigator.clipboard.writeText(text);
     toast.success("Copiado!");
   };
+
+  const getAdminForCompany = (companyId: string) => {
+    return companyAdmins.find((a) => a.company_id === companyId);
+  };
+
+  const toggleAdminPassword = (cuId: string) => {
+    setShowAdminPasswords((prev) => ({ ...prev, [cuId]: !prev[cuId] }));
+  };
+
+  const selectedCompanyAdmin = adminDetailCompanyId ? getAdminForCompany(adminDetailCompanyId) : null;
+  const selectedCompany = adminDetailCompanyId ? companies.find((c) => c.id === adminDetailCompanyId) : null;
 
   return (
     <div className="animate-fade-in">
@@ -179,36 +226,121 @@ const Admin = () => {
                       <TableRow>
                         <TableHead>Nome</TableHead>
                         <TableHead>Slug</TableHead>
+                        <TableHead>Admin</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead>Criada em</TableHead>
-                        <TableHead className="text-right w-16">Ações</TableHead>
+                        <TableHead className="text-right w-24">Ações</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {companies.map((c) => (
-                        <TableRow key={c.id}>
-                          <TableCell className="font-medium">{c.name}</TableCell>
-                          <TableCell className="text-sm font-mono">{c.slug}</TableCell>
-                          <TableCell><Badge variant={c.status === "active" ? "default" : "secondary"}>{c.status}</Badge></TableCell>
-                          <TableCell className="text-sm">{new Date(c.created_at).toLocaleDateString("pt-BR")}</TableCell>
-                          <TableCell className="text-right">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="text-destructive hover:text-destructive"
-                              onClick={() => setDeleteCompany({ id: c.id, name: c.name })}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))}
+                      {companies.map((c) => {
+                        const admin = getAdminForCompany(c.id);
+                        return (
+                          <TableRow key={c.id}>
+                            <TableCell className="font-medium">{c.name}</TableCell>
+                            <TableCell className="text-sm font-mono">{c.slug}</TableCell>
+                            <TableCell className="text-sm">
+                              {admin ? (
+                                <span className="text-muted-foreground">{admin.name}</span>
+                              ) : (
+                                <span className="text-muted-foreground/50 italic">—</span>
+                              )}
+                            </TableCell>
+                            <TableCell><Badge variant={c.status === "active" ? "default" : "secondary"}>{c.status}</Badge></TableCell>
+                            <TableCell className="text-sm">{new Date(c.created_at).toLocaleDateString("pt-BR")}</TableCell>
+                            <TableCell className="text-right flex items-center justify-end gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                title="Ver credenciais do admin"
+                                onClick={() => setAdminDetailCompanyId(c.id)}
+                              >
+                                <UserCog className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="text-destructive hover:text-destructive"
+                                onClick={() => setDeleteCompany({ id: c.id, name: c.name })}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
                     </TableBody>
                   </Table>
                 </div>
               )}
             </CardContent>
           </Card>
+
+          {/* Admin Credentials Detail Dialog */}
+          <Dialog open={!!adminDetailCompanyId} onOpenChange={(open) => !open && setAdminDetailCompanyId(null)}>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle className="font-heading flex items-center gap-2">
+                  <UserCog className="h-5 w-5" />
+                  Credenciais do Admin — {selectedCompany?.name}
+                </DialogTitle>
+                <DialogDescription>Dados de acesso do administrador da empresa.</DialogDescription>
+              </DialogHeader>
+              {selectedCompanyAdmin ? (
+                <div className="space-y-4">
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">Nome</Label>
+                    <p className="text-sm font-medium">{selectedCompanyAdmin.name}</p>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">Email</Label>
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-mono">{selectedCompanyAdmin.email}</p>
+                      <Button type="button" size="icon" variant="ghost" className="h-7 w-7" onClick={() => copyToClipboard(selectedCompanyAdmin.email)}>
+                        <Copy className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">Senha</Label>
+                    {selectedCompanyAdmin.initial_password ? (
+                      <div className="flex items-center gap-2">
+                        <code className="flex-1 rounded bg-muted px-3 py-2 text-sm font-mono border">
+                          {showAdminPasswords[selectedCompanyAdmin.id] ? selectedCompanyAdmin.initial_password : "••••••••••••"}
+                        </code>
+                        <Button type="button" size="icon" variant="ghost" className="h-8 w-8" onClick={() => toggleAdminPassword(selectedCompanyAdmin.id)}>
+                          {showAdminPasswords[selectedCompanyAdmin.id] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </Button>
+                        <Button type="button" size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(selectedCompanyAdmin.initial_password!)}>
+                          <Copy className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground italic">Senha não armazenada (usuário já existia)</p>
+                    )}
+                  </div>
+                  <div className="pt-2 border-t">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-2"
+                      disabled={resetAdminPassword.isPending}
+                      onClick={() => setResetConfirm({ id: selectedCompanyAdmin.id, name: selectedCompanyAdmin.name })}
+                    >
+                      <RefreshCw className={`h-4 w-4 ${resetAdminPassword.isPending ? "animate-spin" : ""}`} />
+                      {resetAdminPassword.isPending ? "Resetando..." : "Resetar senha"}
+                    </Button>
+                    <p className="text-xs text-muted-foreground mt-2">Gera uma nova senha automática e atualiza no sistema de autenticação.</p>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground italic py-4">Nenhum administrador vinculado a esta empresa.</p>
+              )}
+              <DialogFooter>
+                <Button onClick={() => setAdminDetailCompanyId(null)}>Fechar</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
 
           {/* Company + Admin Dialog */}
           <Dialog open={companyOpen} onOpenChange={setCompanyOpen}>
@@ -218,7 +350,6 @@ const Admin = () => {
                 <DialogDescription>Preencha os dados da empresa e do administrador responsável.</DialogDescription>
               </DialogHeader>
               <form onSubmit={(e) => { e.preventDefault(); addCompany.mutate(); }} className="space-y-5">
-                {/* Company section */}
                 <div className="space-y-3">
                   <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Dados da empresa</p>
                   <div className="space-y-2">
@@ -243,7 +374,6 @@ const Admin = () => {
                   </div>
                 </div>
 
-                {/* Admin section */}
                 <div className="space-y-3 border-t pt-4">
                   <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Administrador da empresa</p>
                   <div className="space-y-2">
@@ -316,6 +446,31 @@ const Admin = () => {
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Reset Password Confirmation */}
+      <AlertDialog open={!!resetConfirm} onOpenChange={(open) => !open && setResetConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Resetar senha do admin</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja gerar uma nova senha para <strong>{resetConfirm?.name}</strong>? A senha anterior será substituída.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (resetConfirm) {
+                  resetAdminPassword.mutate(resetConfirm.id);
+                  setResetConfirm(null);
+                }
+              }}
+            >
+              Resetar senha
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
