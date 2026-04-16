@@ -143,7 +143,7 @@ const Rules = () => {
         <CardContent>
           <p className="text-sm text-muted-foreground">
             Em caso de empate na pontuação, o critério utilizado é:{" "}
-            <strong>{tiebreakerLabels[scoringRules.tiebreaker_rule || "most_exact_scores"] || scoringRules.tiebreaker_rule}</strong>
+            <strong>{tiebreakerLabels[scoringRules.tiebreaker_rule || "most_exact_scores"] || "Critério definido pela administração"}</strong>
           </p>
         </CardContent>
       </Card>
