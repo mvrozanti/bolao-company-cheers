@@ -316,6 +316,74 @@ export type Database = {
           },
         ]
       }
+      prediction_points_history: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          match_id: string
+          new_points: number | null
+          old_points: number | null
+          participant_id: string
+          prediction_id: string
+          reason: string
+          triggered_by: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          match_id: string
+          new_points?: number | null
+          old_points?: number | null
+          participant_id: string
+          prediction_id: string
+          reason?: string
+          triggered_by?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          match_id?: string
+          new_points?: number | null
+          old_points?: number | null
+          participant_id?: string
+          prediction_id?: string
+          reason?: string
+          triggered_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prediction_points_history_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prediction_points_history_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prediction_points_history_participant_id_fkey"
+            columns: ["participant_id"]
+            isOneToOne: false
+            referencedRelation: "participants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prediction_points_history_prediction_id_fkey"
+            columns: ["prediction_id"]
+            isOneToOne: false
+            referencedRelation: "predictions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       predictions: {
         Row: {
           comment: string | null
@@ -379,6 +447,93 @@ export type Database = {
             columns: ["participant_id"]
             isOneToOne: false
             referencedRelation: "participants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ranking_snapshot_items: {
+        Row: {
+          exact_scores: number
+          id: string
+          participant_id: string
+          position: number
+          snapshot_id: string
+          total_points: number
+        }
+        Insert: {
+          exact_scores?: number
+          id?: string
+          participant_id: string
+          position: number
+          snapshot_id: string
+          total_points?: number
+        }
+        Update: {
+          exact_scores?: number
+          id?: string
+          participant_id?: string
+          position?: number
+          snapshot_id?: string
+          total_points?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ranking_snapshot_items_participant_id_fkey"
+            columns: ["participant_id"]
+            isOneToOne: false
+            referencedRelation: "participants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ranking_snapshot_items_snapshot_id_fkey"
+            columns: ["snapshot_id"]
+            isOneToOne: false
+            referencedRelation: "ranking_snapshots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ranking_snapshots: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          participant_count: number
+          round_id: string | null
+          snapshot_type: string
+          triggered_by: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          participant_count?: number
+          round_id?: string | null
+          snapshot_type?: string
+          triggered_by?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          participant_count?: number
+          round_id?: string | null
+          snapshot_type?: string
+          triggered_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ranking_snapshots_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ranking_snapshots_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "rounds"
             referencedColumns: ["id"]
           },
         ]
@@ -567,6 +722,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_ranking_snapshot: {
+        Args: {
+          _company_id: string
+          _round_id?: string
+          _snapshot_type?: string
+          _triggered_by?: string
+        }
+        Returns: string
+      }
       get_user_company_id: { Args: { _user_id: string }; Returns: string }
       has_role: {
         Args: {
