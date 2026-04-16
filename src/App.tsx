@@ -18,6 +18,7 @@ import Feed from "./pages/Feed";
 import Ranking from "./pages/Ranking";
 import Matches from "./pages/Matches";
 import Scoring from "./pages/Scoring";
+import RankingHistory from "./pages/RankingHistory";
 import Rules from "./pages/Rules";
 import Branding from "./pages/Branding";
 import Admin from "./pages/Admin";
@@ -60,6 +61,9 @@ const App = () => (
               } />
               <Route path="/scoring" element={
                 <ProtectedRoute adminOnly><Scoring /></ProtectedRoute>
+              } />
+              <Route path="/ranking-history" element={
+                <ProtectedRoute adminOnly><RankingHistory /></ProtectedRoute>
               } />
               <Route path="/branding" element={
                 <ProtectedRoute adminOnly><Branding /></ProtectedRoute>
