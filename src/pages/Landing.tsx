@@ -99,9 +99,9 @@ const Landing = () => {
             <Link to="/login">
               <Button variant="ghost" size="sm" className="text-gray-600 hover:text-[#0B3D2E]">Entrar</Button>
             </Link>
-            <Link to="/login">
+            <Link to="/criar-liga">
               <Button size="sm" className="bg-[#0B3D2E] hover:bg-[#0a3528] text-white rounded-xl px-5 font-semibold shadow-lg shadow-[#0B3D2E]/20">
-                Criar meu bolão
+                Criar minha liga
               </Button>
             </Link>
           </div>
@@ -139,8 +139,8 @@ const Landing = () => {
                 transition={{ duration: 0.6, delay: 0.1 }}
                 className="text-4xl md:text-5xl lg:text-[3.5rem] font-heading font-extrabold text-white leading-[1.1] mb-6 tracking-tight"
               >
-                O bolão corporativo mais
-                <span className="text-[#F5C542]"> competitivo </span>
+                A liga corporativa mais
+                <span className="text-[#F5C542]"> competitiva </span>
                 do Brasil
               </motion.h1>
               <motion.p
@@ -157,9 +157,9 @@ const Landing = () => {
                 transition={{ duration: 0.5, delay: 0.3 }}
                 className="flex flex-col sm:flex-row gap-3"
               >
-                <Link to="/login">
+                <Link to="/criar-liga">
                   <Button size="lg" className="bg-[#F5C542] hover:bg-[#e5b73c] text-[#0B3D2E] font-bold text-base rounded-xl px-8 h-12 shadow-xl shadow-[#F5C542]/25 transition-all hover:shadow-2xl hover:shadow-[#F5C542]/30 hover:-translate-y-0.5">
-                    Criar meu bolão <ArrowRight className="ml-2 h-5 w-5" />
+                    Criar minha liga <ArrowRight className="ml-2 h-5 w-5" />
                   </Button>
                 </Link>
                 <Button size="lg" variant="outline" className="border-white/20 text-white bg-white/5 hover:bg-white/10 backdrop-blur-sm rounded-xl h-12 font-semibold">
@@ -562,12 +562,12 @@ const Landing = () => {
                   Pronto para transformar sua<br className="hidden md:block" /> empresa em um campeonato?
                 </h2>
                 <p className="text-white/60 text-lg mb-8 max-w-xl mx-auto">
-                  Crie seu bolão corporativo em minutos. Sem complicação, com toda a personalização que sua empresa precisa.
+                  Crie a liga da sua empresa em minutos. Sem complicação, com toda a personalização que sua marca precisa.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                  <Link to="/login">
+                  <Link to="/criar-liga">
                     <Button size="lg" className="bg-[#F5C542] hover:bg-[#e5b73c] text-[#0B3D2E] font-bold text-base rounded-xl px-8 h-12 shadow-xl shadow-[#F5C542]/25 hover:shadow-2xl hover:shadow-[#F5C542]/30 transition-all hover:-translate-y-0.5">
-                      Criar meu bolão <ArrowRight className="ml-2 h-5 w-5" />
+                      Criar minha liga <ArrowRight className="ml-2 h-5 w-5" />
                     </Button>
                   </Link>
                   <Button size="lg" variant="outline" className="border-white/20 text-white bg-white/5 hover:bg-white/10 backdrop-blur-sm rounded-xl h-12 font-semibold">
