@@ -2,7 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBranding } from "@/contexts/BrandingContext";
 import {
-  LayoutDashboard, Users, Trophy, Calendar, Target, Settings, Palette, Shield, LogOut, Award, BookOpen, UserCog, MessageSquare
+  LayoutDashboard, Users, Trophy, Calendar, Target, Settings, Palette, Shield, LogOut, Award, BookOpen, UserCog, MessageSquare, History
 } from "lucide-react";
 
 const AppSidebar = () => {
@@ -23,6 +23,7 @@ const AppSidebar = () => {
     { label: "Regras e Pontuação", icon: BookOpen, path: "/rules", show: true },
     { label: "Pontuação", icon: Award, path: "/scoring", show: isAdminCompany },
     { label: "Personalização", icon: Palette, path: "/branding", show: isAdminCompany },
+    { label: "Histórico", icon: History, path: "/ranking-history", show: isAdminCompany },
     { label: "Configurações", icon: Settings, path: "/settings", show: isAdminCompany },
     { label: "Minha Conta", icon: UserCog, path: "/my-account", show: true },
   ];
