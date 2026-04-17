@@ -6,6 +6,7 @@ import ChampionCard from "./ChampionCard";
 
 // Knockout phases in order
 const KNOCKOUT_PHASES = [
+  "16-avos de Final",
   "Oitavas de Final",
   "Quartas de Final",
   "Semifinal",
