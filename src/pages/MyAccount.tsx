@@ -66,7 +66,27 @@ const MyAccount = () => {
         return;
       }
 
-      toast.success("Senha alterada com sucesso!");
+      // Clear the initial_password from company_users so it's no longer valid/visible
+      if (user?.id) {
+        const { error: clearCuErr } = await supabase
+          .from("company_users")
+          .update({ initial_password: null })
+          .eq("user_id", user.id);
+        if (clearCuErr) {
+          console.error("[MyAccount] Erro ao limpar initial_password (company_users):", clearCuErr);
+        }
+
+        // Also clear from participants table (RH user may also be a participant)
+        const { error: clearPartErr } = await supabase
+          .from("participants")
+          .update({ initial_password: null })
+          .eq("user_id", user.id);
+        if (clearPartErr) {
+          console.error("[MyAccount] Erro ao limpar initial_password (participants):", clearPartErr);
+        }
+      }
+
+      toast.success("Senha alterada com sucesso! A senha anterior foi invalidada.");
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
