@@ -67,6 +67,44 @@ const Dashboard = () => {
     },
   });
 
+  const { data: currentRoundName = "—" } = useQuery({
+    queryKey: ["current-round"],
+    queryFn: async () => {
+      const nowIso = new Date().toISOString();
+
+      // 1) Try a round whose window contains today
+      const { data: activeRound } = await supabase
+        .from("rounds")
+        .select("name, starts_at, ends_at, order_index")
+        .lte("starts_at", nowIso)
+        .gte("ends_at", nowIso)
+        .order("order_index", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (activeRound?.name) return activeRound.name;
+
+      // 2) Fallback: round of the next upcoming match
+      const { data: nextMatch } = await supabase
+        .from("matches")
+        .select("rounds(name)")
+        .in("status", ["scheduled", "upcoming"])
+        .gte("match_datetime", nowIso)
+        .order("match_datetime", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      const name = (nextMatch?.rounds as any)?.name;
+      if (name) return name;
+
+      // 3) Fallback: round of the most recently played match
+      const { data: lastMatch } = await supabase
+        .from("matches")
+        .select("rounds(name)")
+        .order("match_datetime", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      return (lastMatch?.rounds as any)?.name || "—";
+    },
+  });
   const { data: rankingData = [] } = useQuery({
     queryKey: ["dashboard-ranking", profile.companyId],
     queryFn: async () => {
@@ -121,7 +159,7 @@ const Dashboard = () => {
         <StatCard icon={Users} label="Participantes" value={participantCount} />
         <StatCard icon={Target} label="Palpites enviados" value={predictionCount} colorClass="gradient-accent" />
         <StatCard icon={Calendar} label="Partidas cadastradas" value={matchCount} colorClass="gradient-gold" />
-        <StatCard icon={Trophy} label="Rodada atual" value="—" colorClass="bg-sport-orange" />
+        <StatCard icon={Trophy} label="Rodada atual" value={currentRoundName} colorClass="bg-sport-orange" />
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6">
