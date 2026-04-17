@@ -26,6 +26,7 @@ interface RoundRow {
 
 const phases = [
   "Fase de Grupos",
+  "16-avos de Final",
   "Oitavas de Final",
   "Quartas de Final",
   "Semifinal",
