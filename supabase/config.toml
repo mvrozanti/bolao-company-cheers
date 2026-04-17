@@ -1,1 +1,4 @@
 project_id = "ilqochcstsnzigwhuzpi"
+
+[functions.bootstrap-admin-global]
+verify_jwt = false
