@@ -159,7 +159,7 @@ const Dashboard = () => {
         <StatCard icon={Users} label="Participantes" value={participantCount} />
         <StatCard icon={Target} label="Palpites enviados" value={predictionCount} colorClass="gradient-accent" />
         <StatCard icon={Calendar} label="Partidas cadastradas" value={matchCount} colorClass="gradient-gold" />
-        <StatCard icon={Trophy} label="Rodada atual" value="—" colorClass="bg-sport-orange" />
+        <StatCard icon={Trophy} label="Rodada atual" value={currentRoundName} colorClass="bg-sport-orange" />
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6">
