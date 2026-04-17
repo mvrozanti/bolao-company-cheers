@@ -27,6 +27,7 @@ import CompanySettings from "./pages/CompanySettings";
 import MyAccount from "./pages/MyAccount";
 import NotFound from "./pages/NotFound";
 import CriarLiga from "./pages/CriarLiga";
+import Demo from "./pages/Demo";
 
 const queryClient = new QueryClient();
 
@@ -51,6 +52,7 @@ const App = () => (
                 <Route path="/forgot-password" element={<ForgotPassword />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/criar-liga" element={<CriarLiga />} />
+                <Route path="/demo" element={<Demo />} />
 
                 <Route element={<AuthenticatedLayout />}>
                   <Route path="/dashboard" element={<Dashboard />} />

@@ -162,9 +162,11 @@ const Landing = () => {
                     Criar minha liga <ArrowRight className="ml-2 h-5 w-5" />
                   </Button>
                 </Link>
-                <Button size="lg" variant="outline" className="border-white/20 text-white bg-white/5 hover:bg-white/10 backdrop-blur-sm rounded-xl h-12 font-semibold">
-                  Ver demonstração
-                </Button>
+                <Link to="/demo">
+                  <Button size="lg" variant="outline" className="border-white/20 text-white bg-white/5 hover:bg-white/10 backdrop-blur-sm rounded-xl h-12 font-semibold w-full sm:w-auto">
+                    Ver demonstração
+                  </Button>
+                </Link>
               </motion.div>
             </div>
 
