@@ -19,6 +19,7 @@ const MobileNav = () => {
     { label: "Palpites", icon: Target, path: "/predictions", show: true },
     { label: "Feed", icon: MessageSquare, path: "/feed", show: true },
     { label: "Ranking", icon: Trophy, path: "/ranking", show: true },
+    { label: "Meu Desempenho", icon: BarChart3, path: "/desempenho", show: true },
     { label: "Tabela da Copa", icon: Calendar, path: "/matches", show: true },
     { label: "Regras", icon: BookOpen, path: "/rules", show: true },
     { label: "Pontuação", icon: Award, path: "/scoring", show: isAdminCompany },
