@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Lock, Eye, EyeOff, User, Mail, Camera } from "lucide-react";
+import { Lock, Eye, EyeOff, User, Mail, Camera, Trophy } from "lucide-react";
 import AvatarUploader from "@/components/AvatarUploader";
+import WorldCupCard from "@/components/WorldCupCard";
 
 const MIN_PASSWORD_LENGTH = 8;
 
