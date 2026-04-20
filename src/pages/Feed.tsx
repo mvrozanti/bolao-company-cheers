@@ -124,12 +124,12 @@ const Feed = () => {
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-3">
                         <UserAvatar
-                          name={participant?.name}
-                          url={participant?.avatar_url}
+                          name={item.participant_name}
+                          url={item.participant_avatar_url}
                           className="h-10 w-10 sm:h-11 sm:w-11"
                         />
                         <div>
-                          <p className="font-heading font-semibold text-sm">{participant?.name}</p>
+                          <p className="font-heading font-semibold text-sm">{item.participant_name}</p>
                           <p className="text-xs text-muted-foreground">
                             {new Date(item.submitted_at).toLocaleDateString("pt-BR", {
                               day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
@@ -138,14 +138,14 @@ const Feed = () => {
                         </div>
                       </div>
                       <Badge variant="secondary" className="text-xs">
-                        {match?.status === "finished" ? "Finalizado" : "Aguardando"}
+                        {item.match_status === "finished" ? "Finalizado" : "Aguardando"}
                       </Badge>
                     </div>
 
                     {/* Match & Activity */}
                     <div className="bg-muted/50 rounded-lg p-3 mb-3">
                       <p className="text-xs text-muted-foreground mb-1">
-                        {match?.home_team} vs {match?.away_team}
+                        {item.home_team} vs {item.away_team}
                       </p>
                       {showScore ? (
                         <p className="font-heading font-bold text-lg">
