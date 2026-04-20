@@ -28,22 +28,13 @@ const Feed = () => {
     queryKey: ["feed", profile.companyId, page],
     queryFn: async () => {
       if (!profile.companyId) return [];
-      const from = 0;
-      const to = (page + 1) * PAGE_SIZE - 1;
-
-      const { data, error } = await supabase
-        .from("predictions")
-        .select(`
-          id, predicted_home_score, predicted_away_score, comment, submitted_at,
-          participants!inner(name, company_id, avatar_url),
-          matches!inner(home_team, away_team, match_datetime, status)
-        `)
-        .eq("participants.company_id", profile.companyId)
-        .order("submitted_at", { ascending: false })
-        .range(from, to);
-
+      const limit = (page + 1) * PAGE_SIZE;
+      const { data, error } = await supabase.rpc("get_company_feed", {
+        _limit: limit,
+        _offset: 0,
+      });
       if (error) throw error;
-      return data;
+      return data || [];
     },
     enabled: !!profile.companyId,
   });
@@ -97,9 +88,6 @@ const Feed = () => {
 
   const hasMore = feedPages.length === (page + 1) * PAGE_SIZE;
 
-  // Check which predictions should show scores (only finished matches)
-  const shouldShowScore = (match: any) => match.status === "finished";
-
   if (!profile.companyId) {
     return (
       <div className="animate-fade-in">
@@ -127,9 +115,7 @@ const Feed = () => {
         <>
           <div className="grid gap-4">
             {feedPages.map((item: any) => {
-              const participant = item.participants;
-              const match = item.matches;
-              const showScore = shouldShowScore(match);
+              const showScore = !!item.score_visible;
 
               return (
                 <Card key={item.id} className="shadow-card hover:shadow-elevated transition-shadow">
@@ -138,12 +124,12 @@ const Feed = () => {
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-3">
                         <UserAvatar
-                          name={participant?.name}
-                          url={participant?.avatar_url}
+                          name={item.participant_name}
+                          url={item.participant_avatar_url}
                           className="h-10 w-10 sm:h-11 sm:w-11"
                         />
                         <div>
-                          <p className="font-heading font-semibold text-sm">{participant?.name}</p>
+                          <p className="font-heading font-semibold text-sm">{item.participant_name}</p>
                           <p className="text-xs text-muted-foreground">
                             {new Date(item.submitted_at).toLocaleDateString("pt-BR", {
                               day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
@@ -152,22 +138,25 @@ const Feed = () => {
                         </div>
                       </div>
                       <Badge variant="secondary" className="text-xs">
-                        {match?.status === "finished" ? "Finalizado" : "Aguardando"}
+                        {item.match_status === "finished" ? "Finalizado" : "Aguardando"}
                       </Badge>
                     </div>
 
-                    {/* Match & Prediction */}
+                    {/* Match & Activity */}
                     <div className="bg-muted/50 rounded-lg p-3 mb-3">
                       <p className="text-xs text-muted-foreground mb-1">
-                        {match?.home_team} vs {match?.away_team}
+                        {item.home_team} vs {item.away_team}
                       </p>
                       {showScore ? (
                         <p className="font-heading font-bold text-lg">
                           Palpite: {item.predicted_home_score} × {item.predicted_away_score}
                         </p>
                       ) : (
-                        <p className="text-sm text-muted-foreground italic">
-                          Palpite enviado — visível após o início da partida
+                        <p className="text-sm font-medium">
+                          🔮 Fez um palpite{" "}
+                          <span className="text-muted-foreground font-normal italic">
+                            — placar oculto até o jogo terminar
+                          </span>
                         </p>
                       )}
                     </div>
