@@ -737,6 +737,26 @@ export type Database = {
         }
         Returns: string
       }
+      get_company_feed: {
+        Args: { _limit?: number; _offset?: number }
+        Returns: {
+          away_team: string
+          comment: string
+          home_team: string
+          id: string
+          is_own: boolean
+          match_datetime: string
+          match_id: string
+          match_status: string
+          participant_avatar_url: string
+          participant_id: string
+          participant_name: string
+          predicted_away_score: number
+          predicted_home_score: number
+          score_visible: boolean
+          submitted_at: string
+        }[]
+      }
       get_user_company_id: { Args: { _user_id: string }; Returns: string }
       has_role: {
         Args: {
