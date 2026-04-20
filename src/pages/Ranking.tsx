@@ -10,18 +10,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
+import UserAvatar from "@/components/UserAvatar";
 import { toast } from "sonner";
 
-const PodiumSlot = ({ position, name, points }: { position: number; name?: string; points?: number }) => {
+const PodiumSlot = ({ position, name, points, avatarUrl }: { position: number; name?: string; points?: number; avatarUrl?: string | null }) => {
   const heights = ["h-32", "h-24", "h-20"];
   const colors = ["gradient-gold", "bg-muted", "bg-sport-orange"];
   const labels = ["🥇", "🥈", "🥉"];
   return (
     <div className="flex flex-col items-center">
       {name && (
-        <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center mb-2 font-heading font-bold text-lg">
-          {name.charAt(0)}
-        </div>
+        <UserAvatar name={name} url={avatarUrl} className="h-14 w-14 mb-2" />
       )}
       <div className={`${colors[position]} ${heights[position]} w-24 rounded-t-xl flex flex-col items-center justify-end pb-3`}>
         <span className="text-2xl">{labels[position]}</span>
@@ -62,7 +61,7 @@ const Ranking = () => {
       if (!profile.companyId) return [];
       let query = supabase
         .from("rankings_cache")
-        .select("*, participants(name, department)")
+        .select("*, participants(name, department, avatar_url)")
         .eq("company_id", profile.companyId)
         .order("position", { ascending: true });
 
@@ -131,9 +130,9 @@ const Ranking = () => {
       <Card className="shadow-card mb-8">
         <CardContent className="py-8">
           <div className="flex items-end justify-center gap-4">
-            <PodiumSlot position={1} name={(top3[1]?.participants as any)?.name} points={top3[1]?.total_points} />
-            <PodiumSlot position={0} name={(top3[0]?.participants as any)?.name} points={top3[0]?.total_points} />
-            <PodiumSlot position={2} name={(top3[2]?.participants as any)?.name} points={top3[2]?.total_points} />
+            <PodiumSlot position={1} name={(top3[1]?.participants as any)?.name} points={top3[1]?.total_points} avatarUrl={(top3[1]?.participants as any)?.avatar_url} />
+            <PodiumSlot position={0} name={(top3[0]?.participants as any)?.name} points={top3[0]?.total_points} avatarUrl={(top3[0]?.participants as any)?.avatar_url} />
+            <PodiumSlot position={2} name={(top3[2]?.participants as any)?.name} points={top3[2]?.total_points} avatarUrl={(top3[2]?.participants as any)?.avatar_url} />
           </div>
           {rankings.length === 0 && (
             <p className="text-center text-muted-foreground text-sm mt-6">
@@ -181,8 +180,17 @@ const Ranking = () => {
                           )}
                         </TableCell>
                         <TableCell className="font-heading font-semibold">
-                          {(r.participants as any)?.name}
-                          <PositionChange current={r.position} previous={r.previous_position} />
+                          <div className="flex items-center gap-2">
+                            <UserAvatar
+                              name={(r.participants as any)?.name}
+                              url={(r.participants as any)?.avatar_url}
+                              className="h-8 w-8"
+                            />
+                            <span>
+                              {(r.participants as any)?.name}
+                              <PositionChange current={r.position} previous={r.previous_position} />
+                            </span>
+                          </div>
                         </TableCell>
                         <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">
                           {(r.participants as any)?.department || "—"}
