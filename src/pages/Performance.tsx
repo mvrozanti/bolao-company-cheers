@@ -199,10 +199,16 @@ const PredictionDetail = ({
                 </span>
                 <span
                   className={`ml-auto font-mono text-xs ${
-                    c.achieved ? "text-sport-green font-semibold" : "text-muted-foreground"
+                    c.points > 0
+                      ? "text-sport-green font-semibold"
+                      : "text-muted-foreground"
                   }`}
                 >
-                  {c.achieved ? `+${c.points}` : `+0 / ${c.configuredValue}`}
+                  {c.points > 0
+                    ? `+${c.points}`
+                    : c.achieved
+                      ? "—"
+                      : `+0 / ${c.configuredValue}`}
                 </span>
               </li>
             ))}
