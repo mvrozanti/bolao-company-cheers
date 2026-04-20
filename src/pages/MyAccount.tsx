@@ -117,6 +117,23 @@ const MyAccount = () => {
           </CardContent>
         </Card>
 
+        {/* World Cup Card */}
+        <Card className="shadow-card border-primary/20">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Trophy className="h-5 w-5 text-sport-gold" />
+              Meu Card da Copa
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <WorldCupCard
+              name={profile.name || ""}
+              companyName={profile.companyName || ""}
+              avatarUrl={profile.avatarUrl}
+            />
+          </CardContent>
+        </Card>
+
         {/* User info card */}
         <Card className="shadow-card">
           <CardHeader>
