@@ -163,14 +163,18 @@ const Participants = () => {
 
   const toggleMutation = useMutation({
     mutationFn: async ({ id, active }: { id: string; active: boolean }) => {
-      const { error } = await supabase.from("participants").update({ active: !active }).eq("id", id);
+      const { data, error } = await supabase.functions.invoke("manage-participants", {
+        body: { action: "toggle-active", participantId: id, active: !active },
+      });
       if (error) throw error;
+      if (data?.error) throw new Error(data.error);
     },
     onSuccess: (_, vars) => {
       queryClient.invalidateQueries({ queryKey: ["participants"] });
+      queryClient.invalidateQueries({ queryKey: ["participants-counts"] });
       toast.success(vars.active ? "Participante inativado." : "Participante reativado.");
     },
-    onError: () => toast.error("Erro ao alterar status."),
+    onError: (err: any) => toast.error(err.message || "Erro ao alterar status."),
   });
 
   const resetPasswordMutation = useMutation({
