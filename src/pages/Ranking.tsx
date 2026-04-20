@@ -13,6 +13,8 @@ import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@
 import UserAvatar from "@/components/UserAvatar";
 import { toast } from "sonner";
 
+const MEDAL_CLASSES = ["avatar-medal-gold", "avatar-medal-silver", "avatar-medal-bronze"];
+
 const PodiumSlot = ({ position, name, points, avatarUrl }: { position: number; name?: string; points?: number; avatarUrl?: string | null }) => {
   const heights = ["h-32", "h-24", "h-20"];
   const colors = ["gradient-gold", "bg-muted", "bg-sport-orange"];
@@ -24,7 +26,8 @@ const PodiumSlot = ({ position, name, points, avatarUrl }: { position: number; n
           name={name}
           url={avatarUrl}
           loading="eager"
-          className="h-16 w-16 mb-2 ring-2 ring-primary/30 ring-offset-2 ring-offset-background shadow-md"
+          ring={false}
+          className={`h-16 w-16 mb-3 ${MEDAL_CLASSES[position]}`}
         />
       )}
       <div className={`${colors[position]} ${heights[position]} w-24 rounded-t-xl flex flex-col items-center justify-end pb-3`}>
@@ -189,7 +192,8 @@ const Ranking = () => {
                             <UserAvatar
                               name={(r.participants as any)?.name}
                               url={(r.participants as any)?.avatar_url}
-                              className="h-9 w-9 sm:h-10 sm:w-10"
+                              ring={!isTop3}
+                              className={`h-9 w-9 sm:h-10 sm:w-10 ${isTop3 ? MEDAL_CLASSES[r.position - 1] : ""}`}
                             />
                             <span>
                               {(r.participants as any)?.name}
