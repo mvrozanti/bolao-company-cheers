@@ -156,7 +156,7 @@ const Feed = () => {
                       </Badge>
                     </div>
 
-                    {/* Match & Prediction */}
+                    {/* Match & Activity */}
                     <div className="bg-muted/50 rounded-lg p-3 mb-3">
                       <p className="text-xs text-muted-foreground mb-1">
                         {match?.home_team} vs {match?.away_team}
@@ -166,8 +166,11 @@ const Feed = () => {
                           Palpite: {item.predicted_home_score} × {item.predicted_away_score}
                         </p>
                       ) : (
-                        <p className="text-sm text-muted-foreground italic">
-                          Palpite enviado — visível após o início da partida
+                        <p className="text-sm font-medium">
+                          🔮 Fez um palpite{" "}
+                          <span className="text-muted-foreground font-normal italic">
+                            — placar oculto até o jogo terminar
+                          </span>
                         </p>
                       )}
                     </div>

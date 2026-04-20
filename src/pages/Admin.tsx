@@ -81,20 +81,17 @@ const Admin = () => {
 
   const removeCompany = useMutation({
     mutationFn: async (id: string) => {
-      await supabase.from("company_branding").delete().eq("company_id", id);
-      await supabase.from("scoring_rules").delete().eq("company_id", id);
-      await supabase.from("rankings_cache").delete().eq("company_id", id);
-      await supabase.from("predictions").delete().eq("company_id", id);
-      await supabase.from("participants").delete().eq("company_id", id);
-      await supabase.from("company_users").delete().eq("company_id", id);
-      await supabase.from("audit_logs").delete().eq("company_id", id);
-      const { error } = await supabase.from("companies").delete().eq("id", id);
-      if (error) throw error;
+      const { data, error } = await supabase.functions.invoke("delete-company-cascade", {
+        body: { companyId: id },
+      });
+      if (error) throw new Error(error.message);
+      if (data?.error) throw new Error(data.error);
+      return data;
     },
-    onSuccess: () => {
+    onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["admin-companies"] });
       queryClient.invalidateQueries({ queryKey: ["admin-company-admins"] });
-      toast.success("Empresa excluída!");
+      toast.success(data?.message || "Empresa excluída!");
     },
     onError: (e: any) => toast.error(e.message),
   });

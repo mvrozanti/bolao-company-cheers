@@ -414,36 +414,35 @@ const AdminMatchesManager = () => {
 
   const updateScore = useMutation({
     mutationFn: async () => {
+      // If admin reverts the match (status != finished), clear scores so trigger
+      // recalculates and zeroes everyone's points/ranking.
+      const isFinished = scoreForm.status === "finished";
       const { error } = await supabase
         .from("matches")
         .update({
-          home_score: scoreForm.home_score,
-          away_score: scoreForm.away_score,
+          home_score: isFinished ? scoreForm.home_score : null,
+          away_score: isFinished ? scoreForm.away_score : null,
           status: scoreForm.status,
           admin_updated_at: new Date().toISOString(),
         })
         .eq("id", scoreMatch.id);
       if (error) throw error;
-
-      if (scoreForm.status === "finished") {
-        const { data: companyIds } = await supabase
-          .from("predictions")
-          .select("company_id")
-          .eq("match_id", scoreMatch.id);
-        const uniqueCompanies = [...new Set(companyIds?.map((c) => c.company_id) || [])];
-        for (const cid of uniqueCompanies) {
-          await supabase.rpc("recalculate_rankings", { _company_id: cid });
-        }
-      }
+      // Trigger trg_recalculate_on_match_change handles per-company recalculation.
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-matches"] });
       queryClient.invalidateQueries({ queryKey: ["all-matches"] });
       queryClient.invalidateQueries({ queryKey: ["matches-for-predictions"] });
       queryClient.invalidateQueries({ queryKey: ["rankings"] });
+      queryClient.invalidateQueries({ queryKey: ["my-performance"] });
+      queryClient.invalidateQueries({ queryKey: ["predictions"] });
       setScoreOpen(false);
       setScoreMatch(null);
-      toast.success("Resultado atualizado e rankings recalculados!");
+      toast.success(
+        scoreForm.status === "finished"
+          ? "Resultado atualizado e rankings recalculados!"
+          : "Partida revertida — pontos e ranking foram zerados.",
+      );
     },
     onError: (e: any) => toast.error(e.message),
   });
