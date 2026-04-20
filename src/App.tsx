@@ -28,6 +28,7 @@ import MyAccount from "./pages/MyAccount";
 import NotFound from "./pages/NotFound";
 import CriarLiga from "./pages/CriarLiga";
 import Demo from "./pages/Demo";
+import Performance from "./pages/Performance";
 
 const queryClient = new QueryClient();
 
@@ -61,6 +62,7 @@ const App = () => (
                   <Route path="/ranking" element={<Ranking />} />
                   <Route path="/matches" element={<Matches />} />
                   <Route path="/rules" element={<Rules />} />
+                  <Route path="/desempenho" element={<Performance />} />
                   <Route path="/my-account" element={<MyAccount />} />
                   {/* Admin company routes */}
                   <Route path="/participants" element={
