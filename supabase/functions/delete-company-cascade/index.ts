@@ -23,12 +23,13 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-    // Verify caller is admin_global
-    const anonClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const { data: { user: caller } } = await anonClient.auth.getUser();
-    if (!caller) {
+    // Verify caller is admin_global — pass JWT explicitly (signing-keys requirement)
+    const token = authHeader.replace(/^Bearer\s+/i, "");
+    const anonClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!);
+    const { data: userData, error: userErr } = await anonClient.auth.getUser(token);
+    const caller = userData?.user;
+    if (userErr || !caller) {
+      console.error("getUser failed:", userErr?.message);
       return new Response(JSON.stringify({ error: "Não autorizado" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
