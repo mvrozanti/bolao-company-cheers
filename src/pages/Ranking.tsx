@@ -20,7 +20,12 @@ const PodiumSlot = ({ position, name, points, avatarUrl }: { position: number; n
   return (
     <div className="flex flex-col items-center">
       {name && (
-        <UserAvatar name={name} url={avatarUrl} className="h-14 w-14 mb-2" />
+        <UserAvatar
+          name={name}
+          url={avatarUrl}
+          loading="eager"
+          className="h-16 w-16 mb-2 ring-2 ring-primary/30 ring-offset-2 ring-offset-background shadow-md"
+        />
       )}
       <div className={`${colors[position]} ${heights[position]} w-24 rounded-t-xl flex flex-col items-center justify-end pb-3`}>
         <span className="text-2xl">{labels[position]}</span>
@@ -180,11 +185,11 @@ const Ranking = () => {
                           )}
                         </TableCell>
                         <TableCell className="font-heading font-semibold">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-3">
                             <UserAvatar
                               name={(r.participants as any)?.name}
                               url={(r.participants as any)?.avatar_url}
-                              className="h-8 w-8"
+                              className="h-9 w-9 sm:h-10 sm:w-10"
                             />
                             <span>
                               {(r.participants as any)?.name}
