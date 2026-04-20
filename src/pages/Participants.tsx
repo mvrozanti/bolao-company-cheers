@@ -409,7 +409,7 @@ const Participants = () => {
               <Download className="h-4 w-4" />
               <span className="hidden sm:inline">Baixar modelo</span>
             </Button>
-            <Button variant="outline" onClick={exportParticipants} className="gap-2" disabled={counts.total === 0}>
+            <Button variant="outline" onClick={exportParticipants} className="gap-2">
               <FileSpreadsheet className="h-4 w-4" />
               <span className="hidden sm:inline">Exportar</span>
             </Button>
