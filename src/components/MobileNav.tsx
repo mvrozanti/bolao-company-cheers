@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBranding } from "@/contexts/BrandingContext";
-import { Menu, X, Trophy, LayoutDashboard, Users, Target, Calendar, Award, Palette, Shield, LogOut, Settings, BookOpen, UserCog, MessageSquare, History } from "lucide-react";
+import { Menu, X, Trophy, LayoutDashboard, Users, Target, Calendar, Award, Palette, Shield, LogOut, Settings, BookOpen, UserCog, MessageSquare, History, BarChart3 } from "lucide-react";
 
 const MobileNav = () => {
   const [open, setOpen] = useState(false);
