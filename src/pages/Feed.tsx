@@ -136,11 +136,11 @@ const Feed = () => {
                   <CardContent className="p-5">
                     {/* Header */}
                     <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-3">
                         <UserAvatar
                           name={participant?.name}
                           url={participant?.avatar_url}
-                          className="h-8 w-8"
+                          className="h-10 w-10 sm:h-11 sm:w-11"
                         />
                         <div>
                           <p className="font-heading font-semibold text-sm">{participant?.name}</p>
