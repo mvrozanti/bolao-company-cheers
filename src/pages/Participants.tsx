@@ -305,33 +305,75 @@ const Participants = () => {
   // ── Export ───────────────────────────────────────────────
 
   const exportParticipants = async () => {
-    if (counts.total === 0) {
-      toast.error("Nenhum participante para exportar.");
+    if (!profile.companyId) {
+      toast.error("Empresa não identificada.");
       return;
     }
-    // Fetch all participants for export (not paginated)
+
+    // Fetch ALL participants directly from DB (ignores pagination/filters)
     const { data: allParticipants, error } = await supabase
       .from("participants")
-      .select("*")
-      .eq("company_id", profile.companyId!)
+      .select("id, name, email, department, initial_password, active, created_at")
+      .eq("company_id", profile.companyId)
       .order("name", { ascending: true });
-    if (error || !allParticipants) {
+
+    if (error) {
+      console.error("[export] erro ao buscar participantes:", error);
       toast.error("Erro ao buscar participantes para exportar.");
       return;
     }
+
+    console.log(`[export] ${allParticipants?.length || 0} participantes encontrados para empresa ${profile.companyId}`);
+
+    if (!allParticipants || allParticipants.length === 0) {
+      toast.error("Nenhum participante para exportar.");
+      return;
+    }
+
+    // Identify participants without stored password and reset them so RH can deliver credentials
+    const missingPwd = allParticipants.filter((p) => !p.initial_password);
+    if (missingPwd.length > 0) {
+      toast.info(`Gerando senha para ${missingPwd.length} participante(s) sem senha registrada...`);
+      const resetResults = await Promise.all(
+        missingPwd.map((p) =>
+          supabase.functions.invoke("manage-participants", {
+            body: { action: "reset-password", participantId: p.id },
+          })
+        )
+      );
+      // Apply new passwords back to local list
+      resetResults.forEach((res, idx) => {
+        const newPwd = (res.data as any)?.password;
+        if (newPwd) missingPwd[idx].initial_password = newPwd;
+      });
+      queryClient.invalidateQueries({ queryKey: ["participants"] });
+    }
+
     const exportData = allParticipants.map((p) => ({
-      Nome: p.name,
-      "E-mail": p.email,
-      "Setor/Cargo": p.department || "",
-      "Senha Inicial": p.initial_password || "",
-      Status: p.active ? "Ativo" : "Inativo",
+      nome: p.name,
+      email: p.email,
+      setor_cargo: p.department || "",
+      senha: p.initial_password || "",
+      status: p.active ? "Ativo" : "Inativo",
     }));
-    const ws = XLSX.utils.json_to_sheet(exportData);
-    ws["!cols"] = [{ wch: 25 }, { wch: 30 }, { wch: 20 }, { wch: 20 }, { wch: 10 }];
+
+    const ws = XLSX.utils.json_to_sheet(exportData, {
+      header: ["nome", "email", "setor_cargo", "senha", "status"],
+    });
+    ws["!cols"] = [{ wch: 28 }, { wch: 32 }, { wch: 22 }, { wch: 20 }, { wch: 10 }];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Participantes");
-    XLSX.writeFile(wb, "participantes_credenciais.xlsx");
-    toast.success("Exportação concluída!");
+
+    const safeCompany = (profile.companyName || "empresa")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    const filename = `participantes-empresa-${safeCompany}.xlsx`;
+
+    XLSX.writeFile(wb, filename);
+    toast.success(`Exportação concluída: ${allParticipants.length} participante(s).`);
   };
 
   // ── Guards ───────────────────────────────────────────────
