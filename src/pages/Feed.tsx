@@ -28,22 +28,13 @@ const Feed = () => {
     queryKey: ["feed", profile.companyId, page],
     queryFn: async () => {
       if (!profile.companyId) return [];
-      const from = 0;
-      const to = (page + 1) * PAGE_SIZE - 1;
-
-      const { data, error } = await supabase
-        .from("predictions")
-        .select(`
-          id, predicted_home_score, predicted_away_score, comment, submitted_at,
-          participants!inner(name, company_id, avatar_url),
-          matches!inner(home_team, away_team, match_datetime, status)
-        `)
-        .eq("participants.company_id", profile.companyId)
-        .order("submitted_at", { ascending: false })
-        .range(from, to);
-
+      const limit = (page + 1) * PAGE_SIZE;
+      const { data, error } = await supabase.rpc("get_company_feed", {
+        _limit: limit,
+        _offset: 0,
+      });
       if (error) throw error;
-      return data;
+      return data || [];
     },
     enabled: !!profile.companyId,
   });
@@ -97,9 +88,6 @@ const Feed = () => {
 
   const hasMore = feedPages.length === (page + 1) * PAGE_SIZE;
 
-  // Check which predictions should show scores (only finished matches)
-  const shouldShowScore = (match: any) => match.status === "finished";
-
   if (!profile.companyId) {
     return (
       <div className="animate-fade-in">
@@ -127,9 +115,7 @@ const Feed = () => {
         <>
           <div className="grid gap-4">
             {feedPages.map((item: any) => {
-              const participant = item.participants;
-              const match = item.matches;
-              const showScore = shouldShowScore(match);
+              const showScore = !!item.score_visible;
 
               return (
                 <Card key={item.id} className="shadow-card hover:shadow-elevated transition-shadow">
