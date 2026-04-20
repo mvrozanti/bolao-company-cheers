@@ -117,4 +117,24 @@
   .shadow-elevated {
     box-shadow: var(--shadow-elevated);
   }
+
+  /* Podium medal rings — applied to top 3 avatars */
+  .avatar-medal-gold {
+    box-shadow:
+      0 0 0 2px hsl(var(--background)),
+      0 0 0 5px #FFD700,
+      0 4px 12px -2px rgba(255, 215, 0, 0.55);
+  }
+  .avatar-medal-silver {
+    box-shadow:
+      0 0 0 2px hsl(var(--background)),
+      0 0 0 5px #C0C0C0,
+      0 4px 10px -2px rgba(192, 192, 192, 0.5);
+  }
+  .avatar-medal-bronze {
+    box-shadow:
+      0 0 0 2px hsl(var(--background)),
+      0 0 0 5px #CD7F32,
+      0 4px 10px -2px rgba(205, 127, 50, 0.5);
+  }
 }
