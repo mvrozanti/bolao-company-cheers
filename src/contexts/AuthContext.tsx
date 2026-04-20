@@ -10,6 +10,8 @@ interface UserProfile {
   companyName: string | null;
   role: AppRole | null;
   name: string | null;
+  avatarUrl: string | null;
+  participantId: string | null;
 }
 
 interface AuthContextType {
@@ -40,6 +42,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     companyName: null,
     role: null,
     name: null,
+    avatarUrl: null,
+    participantId: null,
   });
 
   const fetchProfile = async (userId: string) => {
@@ -51,19 +55,31 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const role = (roles?.[0]?.role as AppRole) || null;
 
-    // Get company info
+    // Get company info (with avatar)
     const { data: companyUsers } = await supabase
       .from("company_users")
-      .select("company_id, name, companies(name)")
+      .select("company_id, name, avatar_url, companies(name)")
       .eq("user_id", userId)
       .limit(1);
 
-    const cu = companyUsers?.[0];
+    const cu = companyUsers?.[0] as any;
+
+    // Get participant info (avatar may live here too)
+    const { data: participants } = await supabase
+      .from("participants")
+      .select("id, avatar_url")
+      .eq("user_id", userId)
+      .limit(1);
+
+    const pa = participants?.[0] as any;
+
     setProfile({
       companyId: cu?.company_id || null,
       companyName: (cu?.companies as any)?.name || null,
       role,
       name: cu?.name || null,
+      avatarUrl: pa?.avatar_url || cu?.avatar_url || null,
+      participantId: pa?.id || null,
     });
   };
 
@@ -78,7 +94,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           // Defer profile fetch to avoid Supabase deadlock
           setTimeout(() => fetchProfile(sess.user.id), 0);
         } else {
-          setProfile({ companyId: null, companyName: null, role: null, name: null });
+          setProfile({ companyId: null, companyName: null, role: null, name: null, avatarUrl: null, participantId: null });
         }
         setLoading(false);
       }
@@ -115,7 +131,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await supabase.auth.signOut();
     setUser(null);
     setSession(null);
-    setProfile({ companyId: null, companyName: null, role: null, name: null });
+    setProfile({ companyId: null, companyName: null, role: null, name: null, avatarUrl: null, participantId: null });
   };
 
   const resetPassword = async (email: string) => {
