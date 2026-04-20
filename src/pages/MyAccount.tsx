@@ -14,7 +14,7 @@ import WorldCupCard from "@/components/WorldCupCard";
 const MIN_PASSWORD_LENGTH = 8;
 
 const MyAccount = () => {
-  const { user, profile, companyName } = useAuth();
+  const { user, profile } = useAuth();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
