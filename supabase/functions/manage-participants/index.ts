@@ -236,6 +236,52 @@ Deno.serve(async (req) => {
       return json({ success: true, password: newPassword });
     }
 
+    // ── TOGGLE ACTIVE (inactivate / reactivate) ──
+    if (action === "toggle-active") {
+      const { participantId, active } = body;
+      if (!participantId || typeof active !== "boolean") {
+        return json({ error: "Parâmetros inválidos" }, 400);
+      }
+
+      const { data: participant } = await admin
+        .from("participants")
+        .select("user_id, company_id")
+        .eq("id", participantId)
+        .single();
+      if (!participant) return json({ error: "Participante não encontrado" }, 404);
+
+      if (cu?.company_id && participant.company_id !== cu.company_id) {
+        return json({ error: "Acesso negado" }, 403);
+      }
+
+      // Update participant active flag
+      const { error: upErr } = await admin
+        .from("participants")
+        .update({ active })
+        .eq("id", participantId);
+      if (upErr) return json({ error: `Erro ao atualizar status: ${upErr.message}` }, 500);
+
+      // Mirror status on company_users + ban/unban auth user
+      if (participant.user_id) {
+        await admin
+          .from("company_users")
+          .update({ status: active ? "active" : "inactive" })
+          .eq("user_id", participant.user_id)
+          .eq("company_id", participant.company_id);
+
+        // Ban (effectively block login) when inactive; clear ban when reactivating
+        try {
+          await admin.auth.admin.updateUserById(participant.user_id, {
+            ban_duration: active ? "none" : "876000h", // ~100 years
+          } as any);
+        } catch (e) {
+          console.error("ban toggle failed", e);
+        }
+      }
+
+      return json({ success: true, active });
+    }
+
     // ── DELETE participant ──
     if (action === "delete") {
       const { participantId } = body;
