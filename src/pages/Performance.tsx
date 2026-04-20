@@ -81,33 +81,43 @@ const buildCriteria = (
   const exact = ph === mh && pa === ma;
   const predictedDraw = ph === pa;
   const actualDraw = mh === ma;
-  const drawHit = !exact && predictedDraw && actualDraw;
-  const winnerHit =
+  // Visual hierarchy: exact score implies winner/draw was correct too.
+  // Pontuação real (points) continua respeitando a regra original (sem somar vencedor quando há placar exato),
+  // mas o "achieved" reflete a lógica do jogo para o usuário.
+  const winnerScored =
     !exact &&
+    !actualDraw &&
     ((ph > pa && mh > ma) || (pa > ph && ma > mh));
+  const drawScored = !exact && predictedDraw && actualDraw;
   const totalGoalsHit = ph + pa === mh + ma;
+
+  // Achieved (visual) — herda do placar exato
+  const winnerAchieved = exact
+    ? !actualDraw // se foi empate, o critério aplicável é "empate", não "vencedor"
+    : winnerScored;
+  const drawAchieved = exact ? actualDraw : drawScored;
 
   return [
     {
-      label: "Placar exato",
+      label: "Acertou o placar exato",
       points: exact ? rules.exact_score_points : 0,
       achieved: exact,
       configuredValue: rules.exact_score_points,
     },
     {
       label: "Acertou o vencedor",
-      points: winnerHit ? rules.winner_points : 0,
-      achieved: winnerHit,
+      points: winnerScored ? rules.winner_points : 0,
+      achieved: winnerAchieved,
       configuredValue: rules.winner_points,
     },
     {
       label: "Acertou o empate",
-      points: drawHit ? rules.draw_points : 0,
-      achieved: drawHit,
+      points: drawScored ? rules.draw_points : 0,
+      achieved: drawAchieved,
       configuredValue: rules.draw_points,
     },
     {
-      label: "Total de gols",
+      label: "Acertou o total de gols",
       points: totalGoalsHit ? rules.total_goals_points : 0,
       achieved: totalGoalsHit,
       configuredValue: rules.total_goals_points,
