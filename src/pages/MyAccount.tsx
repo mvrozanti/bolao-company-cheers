@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Lock, Eye, EyeOff, User, Mail, Camera } from "lucide-react";
+import { Lock, Eye, EyeOff, User, Mail, Camera, Trophy } from "lucide-react";
 import AvatarUploader from "@/components/AvatarUploader";
+import WorldCupCard from "@/components/WorldCupCard";
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -113,6 +114,23 @@ const MyAccount = () => {
           </CardHeader>
           <CardContent>
             <AvatarUploader />
+          </CardContent>
+        </Card>
+
+        {/* World Cup Card */}
+        <Card className="shadow-card border-primary/20">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Trophy className="h-5 w-5 text-sport-gold" />
+              Meu Card da Copa
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <WorldCupCard
+              name={profile.name || ""}
+              companyName={profile.companyName || ""}
+              avatarUrl={profile.avatarUrl}
+            />
           </CardContent>
         </Card>
 
