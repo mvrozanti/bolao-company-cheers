@@ -629,7 +629,7 @@ const drawCard = async (
   ctx.textAlign = "center";
   ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
   ctx.font = `600 ${Math.round(w * 0.018)}px Inter, sans-serif`;
-  ctx.fillText("palpitando.com.br", w / 2, brandY);
+  ctx.fillText("palpitador.com.br", w / 2, brandY);
 
   // Tiny green dots
   ctx.fillStyle = "rgba(255, 223, 0, 0.7)";
