@@ -122,6 +122,7 @@ export type Database = {
       }
       company_users: {
         Row: {
+          avatar_url: string | null
           company_id: string
           created_at: string
           email: string
@@ -133,6 +134,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          avatar_url?: string | null
           company_id: string
           created_at?: string
           email: string
@@ -144,6 +146,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          avatar_url?: string | null
           company_id?: string
           created_at?: string
           email?: string
@@ -275,6 +278,7 @@ export type Database = {
       participants: {
         Row: {
           active: boolean
+          avatar_url: string | null
           company_id: string
           created_at: string
           department: string | null
@@ -286,6 +290,7 @@ export type Database = {
         }
         Insert: {
           active?: boolean
+          avatar_url?: string | null
           company_id: string
           created_at?: string
           department?: string | null
@@ -297,6 +302,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          avatar_url?: string | null
           company_id?: string
           created_at?: string
           department?: string | null

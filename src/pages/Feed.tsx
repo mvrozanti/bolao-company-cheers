@@ -8,6 +8,7 @@ import EmptyState from "@/components/EmptyState";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import UserAvatar from "@/components/UserAvatar";
 import { toast } from "sonner";
 
 const PAGE_SIZE = 12;
@@ -34,7 +35,7 @@ const Feed = () => {
         .from("predictions")
         .select(`
           id, predicted_home_score, predicted_away_score, comment, submitted_at,
-          participants!inner(name, company_id),
+          participants!inner(name, company_id, avatar_url),
           matches!inner(home_team, away_team, match_datetime, status)
         `)
         .eq("participants.company_id", profile.companyId)
@@ -136,11 +137,11 @@ const Feed = () => {
                     {/* Header */}
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-2">
-                        <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
-                          <span className="text-sm font-bold text-primary">
-                            {participant?.name?.charAt(0)?.toUpperCase() || "?"}
-                          </span>
-                        </div>
+                        <UserAvatar
+                          name={participant?.name}
+                          url={participant?.avatar_url}
+                          className="h-8 w-8"
+                        />
                         <div>
                           <p className="font-heading font-semibold text-sm">{participant?.name}</p>
                           <p className="text-xs text-muted-foreground">

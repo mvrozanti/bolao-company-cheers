@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Lock, Eye, EyeOff, User, Mail } from "lucide-react";
+import { Lock, Eye, EyeOff, User, Mail, Camera } from "lucide-react";
+import AvatarUploader from "@/components/AvatarUploader";
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -102,6 +103,19 @@ const MyAccount = () => {
       <PageHeader title="Minha Conta" description="Gerencie suas informações pessoais e segurança" />
 
       <div className="grid gap-6 max-w-2xl">
+        {/* Avatar card */}
+        <Card className="shadow-card">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Camera className="h-5 w-5" />
+              Foto de perfil
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <AvatarUploader />
+          </CardContent>
+        </Card>
+
         {/* User info card */}
         <Card className="shadow-card">
           <CardHeader>
