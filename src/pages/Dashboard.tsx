@@ -30,11 +30,11 @@ const Dashboard = () => {
   });
 
   const { data: predictionCount = 0 } = useQuery({
-    queryKey: ["predictions-count", profile.companyId, profile.role],
+    queryKey: ["predictions-count", profile.companyId, profile.role, profile.participantId],
     queryFn: async () => {
       if (!profile.companyId) return 0;
 
-      // admin_company / admin_global: count all company predictions (RLS allows it)
+      // admin_company / admin_global: count all company predictions
       if (profile.role === "admin_company" || profile.role === "admin_global") {
         const { count } = await supabase
           .from("predictions")
@@ -43,12 +43,12 @@ const Dashboard = () => {
         return count || 0;
       }
 
-      // member: count via participants of the company (works under member RLS:
-      // own predictions + others' predictions of finished matches)
+      // member: count only OWN predictions
+      if (!profile.participantId) return 0;
       const { count } = await supabase
         .from("predictions")
-        .select("id, participants!inner(company_id)", { count: "exact", head: true })
-        .eq("participants.company_id", profile.companyId);
+        .select("*", { count: "exact", head: true })
+        .eq("participant_id", profile.participantId);
       return count || 0;
     },
     enabled: !!profile.companyId,
