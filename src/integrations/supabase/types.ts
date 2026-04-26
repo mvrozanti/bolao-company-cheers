@@ -757,6 +757,10 @@ export type Database = {
           submitted_at: string
         }[]
       }
+      get_prediction_company_id: {
+        Args: { _prediction_id: string }
+        Returns: string
+      }
       get_user_company_id: { Args: { _user_id: string }; Returns: string }
       has_role: {
         Args: {
