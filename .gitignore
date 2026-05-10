@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# Test artifacts
+coverage
+*.xlsx
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
